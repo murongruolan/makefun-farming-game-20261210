@@ -2,28 +2,24 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { box, cylinder, material, beamBetween } from '../world/sky.js';
 
 export function createFirstPersonTools(camera, state) {
-  const root = new THREE.Group();
+  const root = new THREE.Group(), hands = new THREE.Group();
   root.name = 'First Person Block Hands and Tool';
   camera.add(root);
-  const hands = new THREE.Group();
   root.add(hands);
-  const skin = material(0xe5b18a);
-  const cuff = material(0xbaa16a);
   for (const side of [-1, 1]) {
-    const hand = box(hands, 0.11, 0.11, 0.12, skin, side * 0.1, -0.23, -0.9);
+    const hand = box(hands, 0.11, 0.11, 0.12, 0xe5b18a, side * 0.1, -0.23, -0.9);
     hand.name = side < 0 ? 'Left Block Hand' : 'Right Block Hand';
     hand.rotation.z = side * -0.2;
-    box(hands, 0.12, 0.045, 0.1, cuff, side * 0.1, -0.29, -0.88);
+    box(hands, 0.12, 0.045, 0.1, 0xbaa16a, side * 0.1, -0.29, -0.88);
   }
-  const tools = [];
-  for (let tool = 0; tool < 7; tool += 1) {
+  const tools = Array.from({ length: 7 }, (_, tool) => {
     const model = buildHandTool(tool);
     model.scale.setScalar(0.55);
     model.position.set(0.05, -0.24, -0.9);
     model.rotation.set(-0.3, 0, -0.45);
     root.add(model);
-    tools.push(model);
-  }
+    return model;
+  });
   function update() {
     root.visible = state.firstPerson && !state.driving;
     const swing = state.player.swing;
@@ -31,9 +27,7 @@ export function createFirstPersonTools(camera, state) {
     root.rotation.x = -arc * 0.55;
     root.rotation.z = arc * 0.18;
     root.position.y = -arc * 0.07 + Math.sin(state.player.stride * 2) * 0.009;
-    tools.forEach((tool, index) => {
-      tool.visible = state.tool === index;
-    });
+    tools.forEach((tool, index) => { tool.visible = state.tool === index; });
   }
   return { root, hands, tools, update };
 }
@@ -50,17 +44,14 @@ export function buildHandTool(index) {
     box(group, .12, .05, .05, brass, .04, -.3, 0);
   }
   if ([0, 3, 4].includes(index)) {
-    cylinder(group, 0.025, 0.9, wood, 0, 0.25, 0, 7);
-    if (index === 0) {
-      box(group, 0.24, 0.06, 0.17, steel, 0, 0.66, -0.05);
-    }
-    if (index === 3) {
-      box(group, 0.2, 0.28, 0.04, brass, 0, 0.76, 0);
-    }
+    cylinder(group, .025, index === 4 ? .56 : .9, wood, 0, index === 4 ? .14 : .25, 0, 7);
+    if (index === 0) box(group, .24, .06, .17, steel, 0, .66, -.05);
+    if (index === 3) box(group, .2, .28, .04, brass, 0, .76, 0);
     if (index === 4) {
-      const blade = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.028, 4, 14, Math.PI * 1.2), steel);
-      blade.position.set(-0.16, 0.66, 0);
-      blade.rotation.z = 0.15;
+      cylinder(group, .045, .12, brass, 0, .43, 0, 8);
+      const blade = new THREE.Mesh(new THREE.TorusGeometry(.23, .028, 4, 18, Math.PI * 1.15), steel);
+      blade.position.set(.23, .48, 0);
+      blade.rotation.set(Math.PI, 0, Math.PI);
       group.add(blade);
     }
   }
@@ -72,18 +63,14 @@ export function buildHandTool(index) {
   if (index === 2) {
     cylinder(group, 0.18, 0.32, brass, 0, 0.1, 0, 10);
     beamBetween(group, [0.1, 0.04, 0], [0.4, 0.3, 0], 0.07, 0xc7b16c);
-    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.025, 6, 14, Math.PI), brass);
-    handle.position.y = 0.29;
-    group.add(handle);
     cylinder(group, 0.075, 0.045, brass, 0.4, 0.3, 0).rotation.z = -0.7;
   }
   if (index === 5) {
     cylinder(group, 0.19, 0.36, 0x8faaa1, 0, 0.1, 0, 10);
     cylinder(group, 0.17, 0.035, 0xceb878, 0, 0.29, 0, 10);
-    const handle = new THREE.Mesh(
-      new THREE.TorusGeometry(0.19, 0.018, 5, 12, Math.PI),
-      steel,
-    );
+  }
+  if ([2, 5].includes(index)) {
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(index === 2 ? .17 : .19, .022, 6, 14, Math.PI), index === 2 ? brass : steel);
     handle.position.y = 0.29;
     group.add(handle);
   }

@@ -64,7 +64,7 @@ export function bootHarvestHorizon() {
   const newDay = () => { beginDayWeather(state); synchronizeContracts(state, catalog); storage.save(state); };
   function nextDay() { if (state.started) { finishDay(state, catalog, grow); newDay(); refresh(); } }
   function diagnostics() {
-    return { version: '4.1', ok: assertState(state), acres: state.acres, cells: state.cells.length,
+    return { version: '4.2', ok: assertState(state), acres: state.acres, cells: state.cells.length,
       locked: state.locked, render: { ...world.renderer.info.render } };
   }
   const bindings = bindHudActions(host, state, catalog, { audio, storage, refresh, nextDay, diagnostics,

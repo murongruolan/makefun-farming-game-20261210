@@ -6,7 +6,7 @@ export function createOpeningGuide(host, state, storage) {
     V view / F mount / E interact / 1-4 machine modes / SPACE work<br>
     B Co-op / N Almanac / G Ledger / L sleep / H help / M mute</p>`;
   const intro = createView(host, 'intro-card', () => `
-    <small>OFFLINE HOMESTEAD / V4.1</small>
+    <small>OFFLINE HOMESTEAD / V4.2</small>
     <h1>HARVEST HORIZON 3D</h1><p>A sunlit homestead. A wider horizon.</p>
     <div class="guide-columns">
       <section>${icon('wheat')}<h3>GROW WITH THE SEASONS</h3>

@@ -62,8 +62,9 @@ export function createBlockFarmer(colors = {}) {
   cylinder(head, 0.64, 0.09, colors.hat || 0xe9c975, 0, 0.38, 0, 10);
   cylinder(head, 0.39, 0.3, colors.hat || 0xe9c975, 0, 0.55, 0, 10);
   cylinder(head, 0.4, 0.08, 0x8d613a, 0, 0.45, 0, 10);
-  box(group, 0.88, 0.85, 0.5, shirt, 0, 1.4, 0);
-  box(group, 0.68, 0.5, 0.58, pants, 0, 1.05, 0.04);
+  box(group, .88, .76, .5, shirt, 0, 1.44, 0);
+  box(group, .86, .24, .48, pants, 0, .93, 0);
+  box(group, .64, .4, .04, pants, 0, 1.3, .29);
   for (const side of [-1, 1]) {
     box(group, 0.1, 0.72, 0.08, pants, side * 0.24, 1.51, 0.3);
     box(group, 0.06, 0.06, 0.09, 0xe5c277, side * 0.24, 1.7, 0.35);
@@ -78,17 +79,12 @@ export function createBlockFarmer(colors = {}) {
     group.add(arm);
     arms.push(arm);
     const leg = new THREE.Group();
-    leg.position.set(side * 0.24, 0.94, 0);
+    leg.position.set(side * 0.24, 0.84, 0);
     box(leg, 0.34, 0.7, 0.4, pants, 0, -0.34, 0);
     box(leg, 0.38, 0.23, 0.6, 0x554735, 0, -0.81, 0.1);
     group.add(leg);
     legs.push(leg);
   }
-  group.userData = {
-    head,
-    leftArm: arms[0],
-    rightArm: arms[1],
-    legs,
-  };
+  group.userData = { head, leftArm: arms[1], rightArm: arms[0], legs };
   return group;
 }
