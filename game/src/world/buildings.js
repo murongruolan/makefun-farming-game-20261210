@@ -1,14 +1,12 @@
 import * as THREE from '../../vendor/three.module.min.js';
-import { box, cylinder, beamBetween, label, material, batchBoxes } from './sky.js';
+import { box, cylinder, beamBetween, label, material, batchBoxes, groupAt } from './sky.js';
 import { SITES } from '../core/catalog.js';
 
 export function buildFarmsteadBuildings(scene) {
   const root = new THREE.Group();
   root.scale.set(1.9, 1.3, 1.9);
   scene.add(root);
-  const barn = new THREE.Group();
-  barn.position.set(SITES.barn.x / 1.9, 0, SITES.barn.z / 1.9);
-  root.add(barn);
+  const barn = groupAt(root, SITES.barn.x / 1.9, 0, SITES.barn.z / 1.9);
   box(barn, 12, 5.8, 9, 0xa34332, 0, 2.9, 0);
   for (let index = 0; index < 19; index += 1) {
     box(barn, 0.055, 5.5, 0.06, 0xcf6950, -5.7 + index * 0.64, 2.9, 4.53);
@@ -35,9 +33,7 @@ export function buildFarmsteadBuildings(scene) {
   label(barn, 'HORIZON BARN', 0, 5.05, 4.87, 5.6);
   box(barn, 1.2, 1.2, 0.15, 0x9dd1d4, 4.1, 3.7, 4.65);
   box(barn, 0.08, 1.3, 0.18, 0xffedcd, 4.1, 3.7, 4.77);
-  const silo = new THREE.Group();
-  silo.position.set(SITES.silo.x / 1.9, 0, SITES.silo.z / 1.9);
-  root.add(silo);
+  const silo = groupAt(root, SITES.silo.x / 1.9, 0, SITES.silo.z / 1.9);
   cylinder(silo, 2.7, 9.8, 0xb3bcac, 0, 4.9, 0, 24);
   for (let ring = 0; ring < 12; ring += 1) {
     const hoop = new THREE.Mesh(new THREE.TorusGeometry(2.72, 0.035, 4, 24), material(0x7f8b83));
@@ -94,16 +90,12 @@ export function fence(parent, x1, z1, x2, z2) {
 }
 
 function buildWindmill(parent, x, z) {
-  const group = new THREE.Group();
-  group.position.set(x, 0, z);
-  parent.add(group);
+  const group = groupAt(parent, x, 0, z);
   for (const side of [-1, 1]) {
     beamBetween(group, [side * 1.8, 0, 0], [side * 0.4, 10, 0], 0.22, 0xa69672);
     beamBetween(group, [0, 0, side * 1.8], [0, 10, side * 0.4], 0.22, 0xa69672);
   }
-  const rotor = new THREE.Group();
-  rotor.position.set(0, 9.4, 1);
-  group.add(rotor);
+  const rotor = groupAt(group, 0, 9.4, 1);
   for (let index = 0; index < 8; index += 1) {
     const blade = box(rotor, 0.6, 3.1, 0.12, 0xf1e5c7);
     const angle = index * Math.PI / 4;
@@ -115,9 +107,7 @@ function buildWindmill(parent, x, z) {
 }
 
 function buildWell(parent, x, z) {
-  const group = new THREE.Group();
-  group.position.set(x, 0, z);
-  parent.add(group);
+  const group = groupAt(parent, x, 0, z);
   const stone = material(0xa39e88);
   for (let row = 0; row < 3; row += 1) {
     for (let index = 0; index < 12; index += 1) {
@@ -134,9 +124,7 @@ function buildWell(parent, x, z) {
 }
 
 function buildWinterNursery(parent, x, z) {
-  const root = new THREE.Group();
-  root.position.set(x, 0, z);
-  parent.add(root);
+  const root = groupAt(parent, x, 0, z);
   const glass = material(0xa7c9b4, { transparent: true, opacity: 0.34 });
   box(root, 6.8, 2.6, 4.8, glass, 0, 1.6, 0);
   box(root, 7.2, 0.15, 5.2, glass, 0, 3.0, 0);

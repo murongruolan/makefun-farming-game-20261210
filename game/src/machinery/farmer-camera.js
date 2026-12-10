@@ -6,9 +6,9 @@ import { clamp } from '../core/loop.js';
 
 export function createFarmerCamera(scene, camera, state) {
   const farmer = createBlockFarmer(); farmer.scale.setScalar(1.35); scene.add(farmer);
-  const held = new THREE.Group(); held.position.set(-.15, -.56, .12); held.scale.setScalar(1.25);
-  held.rotation.set(1.65, Math.PI, 0);
-  farmer.userData.rightArm.add(held);
+  const { rightArm, leftArm, legs } = farmer.userData;
+  const held = new THREE.Group(); held.scale.setScalar(1.25);
+  rightArm.add(held);
   const spray = new THREE.InstancedMesh(new THREE.SphereGeometry(.085, 4, 3), new THREE.MeshBasicMaterial({ color: 0x42bfff }), 44);
   spray.name = 'Watering Can Droplet Stream'; spray.frustumCulled = false; scene.add(spray);
   const dummy = new THREE.Object3D(), spout = new THREE.Vector3();
@@ -18,13 +18,14 @@ export function createFarmerCamera(scene, camera, state) {
     const p = state.player;
     farmer.visible = !state.driving && !state.firstPerson;
     farmer.position.set(p.x, .2, p.z); farmer.rotation.y = Math.PI - p.yaw;
-    farmer.userData.rightArm.rotation.x = -.25 - Math.sin(p.swing * Math.PI) * .65;
-    farmer.userData.leftArm.rotation.x = -.3;
-    farmer.userData.legs.forEach((leg, i) => { leg.rotation.x = Math.sin(p.stride * 1.7 + i * Math.PI) * .22; });
+    rightArm.rotation.x = -.25 - Math.sin(p.swing * Math.PI) * .65;
+    leftArm.rotation.x = -.3;
+    legs.forEach((leg, i) => { leg.rotation.x = Math.sin(p.stride * 1.7 + i * Math.PI) * .22; });
     if (tool !== state.tool) { held.clear(); held.add(buildHandTool(state.tool)); tool = state.tool; }
+    applyHeldToolPose(held, tool, p.swing);
     spray.visible = farmer.visible && state.tool === 2 && p.swing > 0 && state.aim >= 0;
     if (spray.visible) {
-      farmer.updateMatrixWorld(true); spout.set(.415, .317, 0).applyMatrix4(held.matrixWorld);
+      farmer.updateMatrixWorld(true); spout.set(.415, .317, 0).applyMatrix4(held.children[0].matrixWorld);
       const cell = state.cells[state.aim];
       for (let i = 0; i < 44; i++) {
         const t = (i / 44 + state.totalTime * 1.4) % 1;
@@ -76,4 +77,19 @@ export function cameraPose(state, position, target) {
 export function toggleCamera(state) {
   state.firstPerson = !state.firstPerson;
   return state.firstPerson ? 'FIRST PERSON' : 'THIRD PERSON';
+}
+
+export function applyHeldToolPose(held, tool, swing) {
+  held.position.set(-.15, -.56, .12);
+  held.rotation.set(tool === 6 ? -Math.PI / 2 : 1.65, Math.PI, 0);
+  const model = held.children[0];
+  model.position.y = 0;
+  if (tool === 1) { held.rotation.set(0, 0, 0); model.position.y = -.28; }
+  if (tool === 2 || tool === 5) {
+    // Pivot at the bail apex; cancel the arm lift before adding the pour.
+    const arc = Math.sin(swing * Math.PI), bail = model.children.at(-1);
+    held.position.set(-.12, -.71, .12);
+    held.rotation.set(.25 + arc * (tool === 2 ? 1.3 : 1.26), -Math.PI / 2, 0);
+    model.position.y = -bail.position.y - bail.geometry.parameters.radius * bail.scale.y;
+  }
 }

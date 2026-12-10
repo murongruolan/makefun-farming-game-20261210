@@ -6,18 +6,31 @@
 
 An original offline, real-time 3D farm and machinery business simulation.
 
-## Version 4.2 / Clean farmer silhouettes and connected hand tools
+## Version 4.3 / Natural right-hand grips for every tool
+
+- Water and feed containers hang upright from their curved bail handles. Their
+  grip pivots compensate for arm lift, then tip forward by 37 and 35 degrees
+  respectively during use. The watering spout faces forward and its transformed
+  nozzle lip remains the origin of the blue stream.
+- The key ring sits in the right fist with its shaft and teeth pointing forward,
+  ahead of both palm and forearm throughout the animation. Seed bags also clear
+  the sleeve. Hoe, sickle and fertilizer retain their approved long-tool poses.
+- Geometry tests cover all seven models at 101 swing/stride positions, including
+  sleeves, palms, legs, torso and hat. Only the actual grip may contact the right
+  palm; curved handles use triangle tests rather than treating their empty holes
+  as solid boxes. Tests also check four headings and all six first-person slots.
+- Six close-up rear/quarter PNGs, six full-swing PNGs and six first-person PNGs
+  accompany the four genuine gameplay screenshots. Shared mesh/group and HUD
+  helpers keep the complete readable source below the 150,000-byte dossier cap.
+
+### Preserved v4.2 / Clean silhouettes and connected hand tools
 
 - The sickle has a short wooden grip, a continuous brass ferrule and an outward
   steel arc. First-person hands and the third-person farmer share this geometry.
-- Tools attach to the farmer's anatomical right hand at 1.25 scale, pitched
-  forward and outside the body. The full swing clears the head, hat and torso;
-  the watering stream follows the transformed nozzle lip.
+- Tools attach to the farmer's anatomical right hand at 1.25 scale, outside the
+  body. Their complete swings clear the head, hat and torso.
 - Shirt, denim waist and front bib have distinct surfaces. Lower hip pivots keep
   striding legs below the shirt. The Co-op clerk uses the same corrected model.
-- A mesh regression samples all seven tool models across 101 swing positions,
-  plus stride, cloth seams, first-person connectivity and the water outlet.
-  Close-up rear/quarter PNGs accompany the four genuine gameplay screenshots.
 
 ### Preserved v4.1 / Vast fields and a skyward horizon
 
@@ -154,12 +167,12 @@ All helper scripts and reports live outside this repository in the competition's
 `tools/` directory. No upload or competition submission is part of this delivery.
 
 ```powershell
-& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\selftest-v4_2.mjs
-& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\chrome-v4_2.mjs
-& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\chrome-v4_2.mjs --mesh-qa
-& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\chrome-v4_2.mjs --shots
-python ..\tools\contact-v4_1.py v4_2
-& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\verify-delivery-v4_2.mjs
+& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\selftest-v4_3.mjs
+& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\chrome-v4_3.mjs
+& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\chrome-v4_3.mjs --mesh-qa
+& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\chrome-v4_3.mjs --shots
+python ..\tools\contact-v4_1.py v4_3
+& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\verify-delivery-v4_3.mjs
 ```
 
 Verification covers initial balance, stages, rotation, soil water, winter nursery,
@@ -168,4 +181,4 @@ signs and limits, actual Pointer Lock lifecycle, keys and buttons, storage,
 source budget, complete dossier text, screenshot dimensions/bytes and two builds'
 SHA-256 manifests. The official CLI `check` validates the committed repository and
 session bundle; its report is retained outside the repository. Temporary `out/`
-is moved to `tools/build-v4_2-output` after the check, leaving a clean worktree.
+is moved to `tools/build-v4_3-output` after the check, leaving a clean worktree.

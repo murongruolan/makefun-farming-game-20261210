@@ -1,12 +1,10 @@
 import * as THREE from '../../vendor/three.module.min.js';
-import { box, cylinder, label } from './sky.js';
+import { box, cylinder, label, groupAt } from './sky.js';
 import { SITES } from '../core/catalog.js';
 
 export function createCountryCoop(scene) {
-  const root = new THREE.Group();
-  root.position.set(SITES.coop.x, 0, SITES.coop.z);
+  const root = groupAt(scene, SITES.coop.x, 0, SITES.coop.z);
   root.scale.setScalar(1.3);
-  scene.add(root);
   box(root, 11, 4.7, 7.6, 0xe9d6a4, 0, 2.35, 0);
   box(root, 11.9, 0.4, 8.3, 0x53694f, 0, 4.9, 0);
   box(root, 12.2, 0.15, 4.2, 0x9c583b, 0, 3.15, 5.2);
@@ -28,9 +26,7 @@ export function createCountryCoop(scene) {
   for (let index = 0; index < 5; index += 1) {
     box(root, 0.9, 0.65, 0.85, 0xa37b44, -4.4 + index % 2, 0.52 + Math.floor(index / 2) * 0.65, 5.3);
   }
-  const sign = new THREE.Group();
-  sign.position.set(-5.2, 0.2, 8.5);
-  root.add(sign);
+  const sign = groupAt(root, -5.2, 0.2, 8.5);
   box(sign, 0.15, 2.4, 0.15, 0x745b3e, -0.9, 1.2, 0);
   box(sign, 0.15, 2.4, 0.15, 0x745b3e, 0.9, 1.2, 0);
   label(sign, 'TRADE [B]', 0, 1.7, 0, 2.7);
@@ -52,9 +48,7 @@ export function createBlockFarmer(colors = {}) {
   const skin = colors.skin || 0xe7b18a;
   const shirt = colors.shirt || 0xddac54;
   const pants = colors.pants || 0x385f70;
-  const head = new THREE.Group();
-  head.position.y = 2.16;
-  group.add(head);
+  const head = groupAt(group, 0, 2.16, 0);
   box(head, 0.65, 0.64, 0.6, skin);
   box(head, 0.68, 0.18, 0.62, 0x6c4931, 0, 0.22, -0.03);
   box(head, 0.12, 0.12, 0.08, 0x45342c, -0.17, 0.02, 0.32);

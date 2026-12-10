@@ -41,14 +41,15 @@ export function bootHarvestHorizon() {
   const state = createGameState(Number(query.get('seed')) || 1210);
   configureScreenshotStage(state, catalog, query); synchronizeContracts(state, catalog);
   const host = document.getElementById('hud'), world = createSunnyWorld(document.getElementById('world'));
-  const terrain = createAcreTerrain(world.scene, state), crops = createCropGeometryLibrary(world.scene, state);
-  const buildings = buildFarmsteadBuildings(world.scene), livestock = createLivestockModels(world.scene, state);
-  const coop = createCountryCoop(world.scene), scenery = createValleyScenery(world.scene, state, terrain);
-  const effects = createFieldEffects(world.scene, state), fleet = createMachineFleet(world.scene, state, catalog);
-  const cab = createFirstPersonCab(world.scene, state, catalog), hands = createFirstPersonTools(world.camera, state);
-  const farmerCamera = createFarmerCamera(world.scene, world.camera, state);
+  const { scene, camera, renderer } = world;
+  const terrain = createAcreTerrain(scene, state), crops = createCropGeometryLibrary(scene, state);
+  const buildings = buildFarmsteadBuildings(scene), livestock = createLivestockModels(scene, state);
+  const coop = createCountryCoop(scene), scenery = createValleyScenery(scene, state, terrain);
+  const effects = createFieldEffects(scene, state), fleet = createMachineFleet(scene, state, catalog);
+  const cab = createFirstPersonCab(scene, state, catalog), hands = createFirstPersonTools(camera, state);
+  const farmerCamera = createFarmerCamera(scene, camera, state);
   const audio = createFarmAudio(), ambience = createSeasonalAmbience(audio, state), storage = createSaveStorage(safeStorage());
-  const floating = createWorldFloatingLayer(host, world.camera, state);
+  const floating = createWorldFloatingLayer(host, camera, state);
   const views = [createTopStatusBar(host, state, catalog), createAdaptiveToolbar(host, state, catalog),
     createHomesteadMap(host, state, catalog), createHomesteadAlmanac(host, state, catalog),
     createCoopMarket(host, state, catalog), createGranaryLedger(host, state, catalog), createOpeningGuide(host, state, storage)];
@@ -64,13 +65,13 @@ export function bootHarvestHorizon() {
   const newDay = () => { beginDayWeather(state); synchronizeContracts(state, catalog); storage.save(state); };
   function nextDay() { if (state.started) { finishDay(state, catalog, grow); newDay(); refresh(); } }
   function diagnostics() {
-    return { version: '4.2', ok: assertState(state), acres: state.acres, cells: state.cells.length,
-      locked: state.locked, render: { ...world.renderer.info.render } };
+    return { version: '4.3', ok: assertState(state), acres: state.acres, cells: state.cells.length,
+      locked: state.locked, render: { ...renderer.info.render } };
   }
   const bindings = bindHudActions(host, state, catalog, { audio, storage, refresh, nextDay, diagnostics,
     camera: farmerCamera, useTool: () => interactions.useTool(), interact: () => interactions.interact() });
-  controls = createUnifiedInput(world.renderer.domElement, state, bindings.action);
-  interactions = createWorldInteractions(state, catalog, world.camera, controls, { effects, audio, floating, refresh });
+  controls = createUnifiedInput(renderer.domElement, state, bindings.action);
+  interactions = createWorldInteractions(state, catalog, camera, controls, { effects, audio, floating, refresh });
   const implementsController = createImplementController(state, catalog, effects, audio, floating);
   const director = createScreenshotDirector(state, effects, floating);
   function update(delta) {
@@ -89,7 +90,7 @@ export function bootHarvestHorizon() {
     buildings.update(state.totalTime); livestock.update(state.totalTime); coop.update(state.totalTime);
     scenery.update(state.totalTime); crops.update(state.totalTime); fleet.update(state.totalTime, delta);
     cab.update(); hands.update(state.totalTime); updateSky(world, state); refresh();
-    floating.update(delta, interactions.prompt()); world.renderer.render(world.scene, world.camera);
+    floating.update(delta, interactions.prompt()); renderer.render(scene, camera);
   }
   const loop = createFixedLoop(update, render);
   refresh(); farmerCamera.snap(); loop.start(); document.body.dataset.ready = 'true';

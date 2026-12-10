@@ -38,8 +38,7 @@ export function buildHandTool(index) {
   const steel = material(0xb3c4bd, { metalness: 0.5, roughness: 0.4 });
   const brass = material(0xb6a057, { metalness: 0.55, roughness: 0.4 });
   if (index === 6) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(.12, .035, 5, 14), brass);
-    group.add(ring);
+    toolArc(group, brass, .12, .035, 5, 14);
     box(group, .05, .3, .05, brass, 0, -.22, 0);
     box(group, .12, .05, .05, brass, .04, -.3, 0);
   }
@@ -49,10 +48,9 @@ export function buildHandTool(index) {
     if (index === 3) box(group, .2, .28, .04, brass, 0, .76, 0);
     if (index === 4) {
       cylinder(group, .045, .12, brass, 0, .43, 0, 8);
-      const blade = new THREE.Mesh(new THREE.TorusGeometry(.23, .028, 4, 18, Math.PI * 1.15), steel);
+      const blade = toolArc(group, steel, .23, .028, 4, 18, Math.PI * 1.15);
       blade.position.set(.23, .48, 0);
       blade.rotation.set(Math.PI, 0, Math.PI);
-      group.add(blade);
     }
   }
   if (index === 1) {
@@ -70,9 +68,9 @@ export function buildHandTool(index) {
     cylinder(group, 0.17, 0.035, 0xceb878, 0, 0.29, 0, 10);
   }
   if ([2, 5].includes(index)) {
-    const handle = new THREE.Mesh(new THREE.TorusGeometry(index === 2 ? .17 : .19, .022, 6, 14, Math.PI), index === 2 ? brass : steel);
+    const handle = toolArc(group, index === 2 ? brass : steel, index === 2 ? .17 : .19, .022, 6, 14, Math.PI);
     handle.position.y = 0.29;
-    group.add(handle);
+    handle.scale.y = 1.5;
   }
   return group;
 }
@@ -84,6 +82,11 @@ export function startToolSwing(state) {
 }
 
 export function advanceToolSwing(state, delta) {
-  if (state.player.swing <= 0) return;
   state.player.swing = Math.max(0, state.player.swing - delta * 3.6);
+}
+
+function toolArc(parent, color, ...shape) {
+  const mesh = new THREE.Mesh(new THREE.TorusGeometry(...shape), color);
+  parent.add(mesh);
+  return mesh;
 }

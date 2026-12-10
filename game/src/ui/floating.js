@@ -1,14 +1,13 @@
 import * as THREE from '../../vendor/three.module.min.js';
 
 export function createWorldFloatingLayer(host, camera, state) {
-  const layer = document.createElement('div'); layer.className = 'world-labels'; host.append(layer);
-  const notice = document.createElement('div'); notice.className = 'notice'; notice.setAttribute('role', 'status'); host.append(notice);
-  const prompt = document.createElement('div'); prompt.className = 'context-prompt'; host.append(prompt);
-  const reticle = document.createElement('div'); reticle.className = 'reticle'; reticle.innerHTML = '<i></i>'; host.append(reticle);
+  const layer = div(host, 'world-labels'), notice = div(host, 'notice');
+  const prompt = div(host, 'context-prompt'), reticle = div(host, 'reticle');
+  notice.setAttribute('role', 'status'); reticle.innerHTML = '<i></i>';
   const labels = [], point = new THREE.Vector3();
   function add(text, x, y, z, permanent = false, className = '') {
-    const element = document.createElement('div'); element.className = 'world-callout ' + className;
-    element.textContent = text; layer.append(element);
+    const element = div(layer, 'world-callout ' + className);
+    element.textContent = text;
     const item = { element, x, y, z, life: 2.8, permanent }; labels.push(item);
     return item;
   }
@@ -17,8 +16,9 @@ export function createWorldFloatingLayer(host, camera, state) {
     notice.hidden = state.noticeTime <= 0 || !state.started;
     const mouse = state.locked ? '[LMB] TOOL / [WHEEL] CYCLE / [ESC] CURSOR' : '[CLICK FARM] LOCK MOUSE';
     prompt.textContent = mouse + ' / ' + hint;
-    prompt.hidden = !state.started || Boolean(state.panel) || Boolean(state.screenshot);
-    reticle.hidden = !state.started || Boolean(state.panel) || Boolean(state.screenshot) || !(state.locked || state.firstPerson);
+    const hidden = !state.started || Boolean(state.panel) || Boolean(state.screenshot);
+    prompt.hidden = hidden;
+    reticle.hidden = hidden || !(state.locked || state.firstPerson);
     const occupied = [];
     for (let i = labels.length - 1; i >= 0; i--) {
       const item = labels[i];
@@ -38,4 +38,10 @@ export function createWorldFloatingLayer(host, camera, state) {
     }
   }
   return { add, update, labels, reticle };
+}
+
+function div(parent, className) {
+  const node = document.createElement('div'); node.className = className;
+  parent.append(node);
+  return node;
 }

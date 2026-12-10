@@ -81,16 +81,18 @@ export function material(color, extra = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness: .86, metalness: .02, ...extra });
 }
 
+export function groupAt(parent, x, y, z) {
+  const group = new THREE.Group(); group.position.set(x, y, z);
+  parent.add(group);
+  return group;
+}
+
 export function box(parent, width, height, depth, color, x = 0, y = 0, z = 0) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), typeof color === 'number' ? material(color) : color);
-  mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh);
-  return mesh;
+  return addMesh(parent, new THREE.BoxGeometry(width, height, depth), color, x, y, z);
 }
 
 export function cylinder(parent, radius, height, color, x = 0, y = 0, z = 0, segments = 12) {
-  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, segments), typeof color === 'number' ? material(color) : color);
-  mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh);
-  return mesh;
+  return addMesh(parent, new THREE.CylinderGeometry(radius, radius, height, segments), color, x, y, z);
 }
 
 export function beamBetween(parent, start, end, width, color) {
@@ -110,5 +112,12 @@ export function label(parent, text, x, y, z, width = 5) {
   const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, width * 96 / 512), new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }));
   mesh.position.set(x, y, z); parent.add(mesh);
+  return mesh;
+}
+
+function addMesh(parent, geometry, color, x, y, z) {
+  const mesh = new THREE.Mesh(geometry, typeof color === 'number' ? material(color) : color);
+  mesh.position.set(x, y, z); mesh.castShadow = mesh.receiveShadow = true;
+  parent.add(mesh);
   return mesh;
 }

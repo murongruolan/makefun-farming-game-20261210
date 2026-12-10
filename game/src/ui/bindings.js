@@ -9,13 +9,14 @@ import { toggleDriving } from '../machinery/physics.js';
 import { toggleCamera } from '../machinery/farmer-camera.js';
 
 export function bindHudActions(host, state, catalog, services) {
+  const { audio, storage, refresh, camera, useTool, interact, nextDay, diagnostics } = services;
   function action(name, value = '') {
     let result;
     const parts = value.split(':');
-    if (name === 'start') { state.started = true; services.audio.start(); }
+    if (name === 'start') { state.started = true; audio.start(); }
     else if (name === 'load') {
-      const saved = services.storage.load();
-      if (saved) { Object.assign(state, saved, { started: true, revision: state.revision + 1 }); services.audio.start(); }
+      const saved = storage.load();
+      if (saved) { Object.assign(state, saved, { started: true, revision: state.revision + 1 }); audio.start(); }
       else announce(state, 'No valid save available');
     } else if (['shop', 'almanac', 'granary', 'help'].includes(name)) {
       state.panel = state.panel === name ? null : name;
@@ -24,13 +25,13 @@ export function bindHudActions(host, state, catalog, services) {
     else if (name === 'tool') { if (catalog.tools[Number(value)]) state.tool = Number(value); }
     else if (name === 'crop') { if (catalog.crops[value]) { state.selectedCrop = value; state.tool = 1; } }
     else if (name === 'mode') { if ([0, 1, 2, 3].includes(Number(value))) state.mode = Number(value); }
-    else if (name === 'view') { toggleCamera(state); services.camera.snap(); }
+    else if (name === 'view') { toggleCamera(state); camera.snap(); }
     else if (name === 'drive' && !state.panel) result = toggleDriving(state);
     else if (name === 'work' && !state.panel) {
       if (state.driving) state.working = !state.working && state.diesel > 0;
-      else services.useTool();
-    } else if (name === 'interact' && !state.panel) services.interact();
-    else if (name === 'night') services.nextDay();
+      else useTool();
+    } else if (name === 'interact' && !state.panel) interact();
+    else if (name === 'night') nextDay();
     else if (name === 'buy') result = buySupply(state, catalog, parts[0], parts[1], Number(parts[2]));
     else if (name === 'sell') result = sellProduce(state, catalog, value);
     else if (name === 'upgrade') result = buyUpgrade(state, catalog, parts[0], parts[1]);
@@ -39,12 +40,12 @@ export function bindHudActions(host, state, catalog, services) {
     else if (name === 'breed') result = breedLivestock(state, value);
     else if (name === 'collect') result = collectLivestock(state, catalog);
     else if (name === 'map') state.mapOpen = !state.mapOpen;
-    else if (name === 'mute') { state.muted = !state.muted; services.audio.mute(state.muted); }
-    else if (name === 'save') announce(state, services.storage.save(state) ? 'FARM SAVED' : 'Save unavailable / export instead');
+    else if (name === 'mute') { state.muted = !state.muted; audio.mute(state.muted); }
+    else if (name === 'save') announce(state, storage.save(state) ? 'FARM SAVED' : 'Save unavailable / export instead');
     else if (name === 'export') downloadJson('harvest-horizon-save.json', snapshot(state));
-    else if (name === 'diagnostics') downloadJson('harvest-horizon-diagnostics.json', services.diagnostics());
+    else if (name === 'diagnostics') downloadJson('harvest-horizon-diagnostics.json', diagnostics());
     if (result) announce(state, result.text);
-    state.revision++; services.refresh();
+    state.revision++; refresh();
   }
   host.addEventListener('click', event => {
     const button = event.target.closest('button[data-action]');

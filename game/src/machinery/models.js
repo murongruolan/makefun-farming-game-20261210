@@ -1,5 +1,5 @@
 import * as THREE from '../../vendor/three.module.min.js';
-import { box, cylinder, beamBetween, label, material, batchBoxes } from '../world/sky.js';
+import { box, cylinder, beamBetween, label, material, batchBoxes, groupAt } from '../world/sky.js';
 import { FIELD } from '../core/catalog.js';
 
 export function createMachineFleet(scene, state, catalog) {
@@ -73,9 +73,7 @@ export function buildMachine(spec, tier = 0) {
     for (const side of [-1, 1]) {
       for (const front of [-1, 1]) {
         const radius = front === 1 ? 1.22 : 0.85;
-        const wheelRoot = new THREE.Group();
-        wheelRoot.position.set(side * 1.7 * size, radius, front * 1.72);
-        group.add(wheelRoot);
+        const wheelRoot = groupAt(group, side * 1.7 * size, radius, front * 1.72);
         const tire = cylinder(wheelRoot, radius, 0.65, rubber, 0, 0, 0, 16);
         tire.rotation.z = Math.PI / 2;
         const hub = cylinder(wheelRoot, radius * 0.47, 0.71, ivory, 0, 0, 0, 12);
@@ -110,9 +108,7 @@ export function buildMachine(spec, tier = 0) {
       cylinder(group, 0.27, 0.8, steel, side * 5.1, 3.1, 1.1).rotation.z = 0.2;
     }
   }
-  const header = new THREE.Group();
-  header.position.set(0, 0.85, -4.25);
-  group.add(header);
+  const header = groupAt(group, 0, 0.85, -4.25);
   const width = spec.width * FIELD.pitch;
   box(header, width + 0.8, 0.32, 1.5, green, 0, -0.2, 0.15);
   box(header, width + 0.9, 0.12, 0.3, steel, 0, -0.3, -0.8);
@@ -132,13 +128,9 @@ export function buildMachine(spec, tier = 0) {
       beamBetween(reel, [side * width / 2, 0, 0], [side * width / 2, y, z], 0.06, 0xa99459);
     }
   }
-  const seed = new THREE.Group();
-  seed.position.z = 3.5;
-  group.add(seed);
+  const seed = groupAt(group, 0, 0, 3.5);
   box(seed, width, 0.7, 1, 0xcaa658, 0, 0.9, 0);
-  const spreader = new THREE.Group();
-  spreader.position.z = 3.3;
-  group.add(spreader);
+  const spreader = groupAt(group, 0, 0, 3.3);
   cylinder(spreader, 1.1, 1.4, 0xddcb8c, 0, 1.2, 0);
   const boom = new THREE.Group();
   group.add(boom);
