@@ -1,6 +1,7 @@
-import { acreCenter, FIELD, SITES } from './catalog.js';
+import { acreCenter, FIELD, SITES, createCatalog } from './catalog.js';
 
 export function createGameState(seed = 1210) {
+  const catalog = createCatalog();
   const state = {
     version: 4.1, seasonDays: 12, seed: seed >>> 0, randomState: seed >>> 0,
     started: false, money: 100, diesel: 25, acres: 3, day: 1, minute: 510,
@@ -9,8 +10,8 @@ export function createGameState(seed = 1210) {
     mode: 3, working: false, mapOpen: false, locked: false,
     vehicle: { x: 90, z: 105, yaw: 0, velocity: 0, steering: 0, cargo: 0 },
     player: { x: 66, z: 101, yaw: 0, pitch: -.35, orbitPitch: .62, swing: 0, stride: 0 },
-    inventory: { wheat: 0, turnip: 0, corn: 0, pumpkin: 0, strawberry: 0, eggs: 0, meat: 0, milk: 0, wool: 0, feed: 12, fertilizer: 18 },
-    seeds: { wheat: 36, turnip: 12, corn: 12, pumpkin: 6, strawberry: 6 },
+    inventory: { ...Object.fromEntries([...Object.keys(catalog.crops), ...Object.keys(catalog.artisan), ...Object.keys(catalog.goodsPrices)].map(k => [k, 0])), feed: 12, fertilizer: 18 },
+    seeds: { ...Object.fromEntries(Object.keys(catalog.crops).map(k => [k, 6])), wheat: 36, turnip: 12, corn: 12 },
     cells: [], animals: [], ledger: [], contracts: [], trough: 0,
     daily: { earned: 0, spent: 0, harvested: 0 }, lifetime: { earned: 0, spent: 0, harvested: 0 },
     panel: null, summary: null, revision: 1, aim: -1, aimObject: null,

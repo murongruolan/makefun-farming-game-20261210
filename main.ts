@@ -37,7 +37,7 @@ try {
     throw new Error('Delivery preflight: every source file must fit whole in dossier.text');
   }
   if (dossier.byteLength > Math.floor(1.38 * 1024 * 1024)) {
-    throw new Error('Delivery preflight: v4 dossier exceeds 1.38 MiB');
+    throw new Error('Delivery preflight: dossier exceeds 1.38 MiB');
   }
   writeFileSync(
     join(out, 'dossier.json'),

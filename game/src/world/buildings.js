@@ -1,139 +1,92 @@
 import * as THREE from '../../vendor/three.module.min.js';
-import { box, cylinder, beamBetween, label, material, batchBoxes, groupAt } from './sky.js';
+import { box, cylinder, beamBetween, label, material, batchBoxes, groupAt, meshAt } from './sky.js';
 import { SITES } from '../core/catalog.js';
 
-export function buildFarmsteadBuildings(scene) {
-  const root = new THREE.Group();
+export function buildFarmsteadBuildings(scene, state) {
+  const root = groupAt(scene, 0, 0, 0), roof = material(0x554b3c);
   root.scale.set(1.9, 1.3, 1.9);
-  scene.add(root);
   const barn = groupAt(root, SITES.barn.x / 1.9, 0, SITES.barn.z / 1.9);
   box(barn, 12, 5.8, 9, 0xa34332, 0, 2.9, 0);
-  for (let index = 0; index < 19; index += 1) {
-    box(barn, 0.055, 5.5, 0.06, 0xcf6950, -5.7 + index * 0.64, 2.9, 4.53);
-  }
-  const roofShape = new THREE.Shape();
-  roofShape.moveTo(-6.6, 0);
-  roofShape.lineTo(0, 3.2);
-  roofShape.lineTo(6.6, 0);
-  roofShape.lineTo(-6.6, 0);
-  const roofGeometry = new THREE.ExtrudeGeometry(roofShape, {
-    depth: 9.8,
-    bevelEnabled: false,
-  });
-  const roof = new THREE.Mesh(roofGeometry, material(0x554b3c));
-  roof.position.set(0, 5.8, -4.9);
-  roof.castShadow = true;
-  barn.add(roof);
+  const gable = new THREE.Shape().moveTo(-6.6, 0).lineTo(0, 3.2).lineTo(6.6, 0).closePath();
+  meshAt(barn, new THREE.ShapeGeometry(gable), material(0xa34332, { side: THREE.DoubleSide }), 0, 5.8, 4.52);
+  for (let i = 0; i < 19; i++) box(barn, .055, 5.5, .06, 0xcf6950, -5.7 + i * .64, 2.9, 4.53);
   for (const side of [-1, 1]) {
-    box(barn, 0.28, 6.1, 9.3, 0xffedcd, side * 5.9, 3.05, 0);
-    box(barn, 2.7, 4.2, 0.22, 0x723a2c, side * 1.45, 2.15, 4.7);
-    beamBetween(barn, [side * 0.12, 0.2, 4.85], [side * 2.75, 4.1, 4.85], 0.13, 0xffe8bf);
+    box(barn, 7.4, .25, 9.8, roof, side * 3.3, 7.4, 0).rotation.z = -side * .45;
+    box(barn, .28, 6.1, 9.3, 0xffedcd, side * 5.9, 3.05, 0);
+    box(barn, 2.7, 4.2, .22, 0x723a2c, side * 1.45, 2.15, 4.7);
+    beamBetween(barn, [side * .12, .2, 4.85], [side * 2.75, 4.1, 4.85], .13, 0xffe8bf);
   }
-  box(barn, 12, 0.25, 0.3, 0xffedcd, 0, 5.6, 4.6);
+  box(barn, 12, .25, .3, 0xffedcd, 0, 5.6, 4.6);
   label(barn, 'HORIZON BARN', 0, 5.05, 4.87, 5.6);
-  box(barn, 1.2, 1.2, 0.15, 0x9dd1d4, 4.1, 3.7, 4.65);
-  box(barn, 0.08, 1.3, 0.18, 0xffedcd, 4.1, 3.7, 4.77);
+  const glow = material(0xffd58a, { emissive: 0xffae36, emissiveIntensity: 1.8 });
+  for (const x of [-4.2, 4.2]) {
+    box(barn, 1.4, 1.6, .15, glow, x, 3.5, 4.65);
+    box(barn, .08, 1.7, .18, 0xffedcd, x, 3.5, 4.77);
+  }
   const silo = groupAt(root, SITES.silo.x / 1.9, 0, SITES.silo.z / 1.9);
   cylinder(silo, 2.7, 9.8, 0xb3bcac, 0, 4.9, 0, 24);
-  for (let ring = 0; ring < 12; ring += 1) {
-    const hoop = new THREE.Mesh(new THREE.TorusGeometry(2.72, 0.035, 4, 24), material(0x7f8b83));
-    hoop.rotation.x = Math.PI / 2;
-    hoop.position.y = 0.5 + ring * 0.78;
-    silo.add(hoop);
+  for (let i = 0; i < 12; i++) {
+    meshAt(silo, new THREE.TorusGeometry(2.72, .035, 4, 24), 0x7f8b83, 0, .5 + i * .78).rotation.x = Math.PI / 2;
   }
-  const cap = new THREE.Mesh(new THREE.ConeGeometry(2.95, 2, 24), material(0xe5d6a9));
-  cap.position.y = 10.7;
-  cap.castShadow = true;
-  silo.add(cap);
-  box(silo, 1.1, 2.2, 0.25, 0x65573f, 0, 1.1, 2.7);
+  const cap = meshAt(silo, new THREE.ConeGeometry(2.95, 2, 24), 0xe5d6a9, 0, 10.7);
   label(silo, 'GRAIN SILO', 0, 4, 2.8, 3.8);
-  for (let rung = 0; rung < 14; rung += 1) {
-    box(silo, 0.85, 0.06, 0.1, 0x485c54, 1.7, 0.7 + rung * 0.6, 2.3);
+  const tower = groupAt(root, -44, 0, -15);
+  for (const side of [-1, 1]) {
+    beamBetween(tower, [side * 1.8, 0, 0], [side * .4, 10, 0], .22, 0xa69672);
+    beamBetween(tower, [0, 0, side * 1.8], [0, 10, side * .4], .22, 0xa69672);
   }
-  const windmill = buildWindmill(root, -44, -15);
-  buildWell(root, 5, 3);
-  buildWinterNursery(root, 7, -17);
+  const windmill = groupAt(tower, 0, 9.4, 1);
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    box(windmill, .6, 3.1, .12, 0xf1e5c7, Math.sin(a) * 1.8, Math.cos(a) * 1.8).rotation.z = -a;
+  }
+  const well = groupAt(root, 5, 0, 3);
+  meshAt(well, new THREE.TorusGeometry(1.1, .35, 4, 12), 0xa39e88, 0, .8).rotation.x = Math.PI / 2;
+  cylinder(well, .85, .05, 0x6da4ac, 0, .3);
+  for (const x of [-1.3, 1.3]) box(well, .18, 3.2, .18, 0x815d3d, x, 1.6);
+  box(well, 3.6, .2, 2.6, 0xa34e36, 0, 3.35);
+  const nursery = buildNursery(root, glow);
   const px = SITES.pen.x / 1.9, pz = SITES.pen.z / 1.9;
   for (const side of [-1, 1]) {
     fence(root, px - 7, pz + side * 6, px + 7, pz + side * 6);
     fence(root, px + side * 7, pz - 6, px + side * 7, pz + 6);
+    fence(root, side * 57, 13, side * 57, 150);
   }
   fence(root, -57, -25, 57, -25);
-  fence(root, -57, 13, -57, 150);
-  fence(root, 57, 13, 57, 150);
-  for (let index = 0; index < 7; index += 1) {
-    const bale = cylinder(root, 0.85, 1.3, 0xdcb95d, -21 + index % 3 * 1.8, 0.85, -13 - Math.floor(index / 3) * 1.7);
-    bale.rotation.z = Math.PI / 2;
-  }
+  const rails = [];
+  root.traverse(o => { if (o.geometry?.parameters.width < .2) rails.push(o.material); });
   batchBoxes(root);
-  return {
-    root,
-    windmill,
-    update(time) {
-      windmill.rotation.z = -time * 0.38;
-    },
-  };
+  return { root, windmill, nursery, update(time) {
+    windmill.rotation.z = -time * .38;
+    const winter = state.season === 3;
+    roof.color.setHex(winter ? 0xf0f5ff : 0x554b3c);
+    cap.material.color.setHex(winter ? 0xf0f5ff : 0xe5d6a9);
+    rails.forEach(m => m.color.setHex(winter ? 0xf0f5ff : 0xf2ddb1));
+    glow.emissiveIntensity = state.minute >= 1020 || winter ? 2.4 : .5;
+  } };
 }
 
 export function fence(parent, x1, z1, x2, z2) {
-  const length = Math.hypot(x2 - x1, z2 - z1);
-  const count = Math.max(1, Math.ceil(length / 2.6));
-  for (let index = 0; index <= count; index += 1) {
-    const t = index / count;
-    const x = x1 + (x2 - x1) * t;
-    const z = z1 + (z2 - z1) * t;
-    box(parent, 0.19, 1.5, 0.19, 0xf2ddb1, x, 0.75, z);
-  }
-  for (const height of [0.55, 1.13]) {
-    beamBetween(parent, [x1, height, z1], [x2, height, z2], 0.14, 0xd0ba88);
-  }
+  const count = Math.ceil(Math.hypot(x2 - x1, z2 - z1) / 2.6);
+  for (let i = 0; i <= count; i++) box(parent, .19, 1.5, .19, 0xf2ddb1, x1 + (x2 - x1) * i / count, .75, z1 + (z2 - z1) * i / count);
+  for (const y of [.55, 1.13]) beamBetween(parent, [x1, y, z1], [x2, y, z2], .14, 0xd0ba88);
 }
 
-function buildWindmill(parent, x, z) {
-  const group = groupAt(parent, x, 0, z);
+function buildNursery(parent, glow) {
+  const root = groupAt(parent, -4, 0, -1);
+  const glass = material(0x9edbce, { transparent: true, opacity: .16, roughness: .15, depthWrite: false });
+  box(root, 9, 4, 6, glass, 0, 2.1);
+  box(root, 9.4, .15, 6.4, glass, 0, 4.15);
   for (const side of [-1, 1]) {
-    beamBetween(group, [side * 1.8, 0, 0], [side * 0.4, 10, 0], 0.22, 0xa69672);
-    beamBetween(group, [0, 0, side * 1.8], [0, 10, side * 0.4], 0.22, 0xa69672);
-  }
-  const rotor = groupAt(group, 0, 9.4, 1);
-  for (let index = 0; index < 8; index += 1) {
-    const blade = box(rotor, 0.6, 3.1, 0.12, 0xf1e5c7);
-    const angle = index * Math.PI / 4;
-    blade.position.set(Math.sin(angle) * 1.8, Math.cos(angle) * 1.8, 0);
-    blade.rotation.z = -angle;
-  }
-  cylinder(rotor, 0.45, 0.5, 0x8d6245, 0, 0, 0).rotation.x = Math.PI / 2;
-  return rotor;
-}
-
-function buildWell(parent, x, z) {
-  const group = groupAt(parent, x, 0, z);
-  const stone = material(0xa39e88);
-  for (let row = 0; row < 3; row += 1) {
-    for (let index = 0; index < 12; index += 1) {
-      const angle = index / 12 * Math.PI * 2 + row * 0.2;
-      const block = box(group, 0.7, 0.35, 0.38, stone, Math.sin(angle) * 1.1, 0.2 + row * 0.36, Math.cos(angle) * 1.1);
-      block.rotation.y = angle;
+    for (let i = 0; i < 5; i++) box(root, .1, 4.3, .1, 0xe1dbb7, -4.5 + i * 2.25, 2.15, side * 3);
+    box(root, 9, .1, .1, glow, 0, 4.2, side * 3);
+    box(root, 8, .4, 1.5, 0x73563a, 0, .4, side * 1.6);
+    for (let i = 0; i < 12; i++) {
+      cylinder(root, .35, .9, 0x45944d, -3.6 + i * .65, 1, side * 1.6, 5);
+      cylinder(root, .22, .3, 0xe9493b, -3.6 + i * .65, 1.4, side * 1.6, 6);
     }
   }
-  cylinder(group, 0.85, 0.05, 0x6da4ac, 0, 0.3, 0);
-  for (const side of [-1, 1]) box(group, 0.18, 3.2, 0.18, 0x815d3d, side * 1.3, 1.6, 0);
-  const roof = box(group, 3.6, 0.2, 2.6, 0xa34e36, 0, 3.35, 0);
-  roof.rotation.z = 0.08;
-  beamBetween(group, [-1.3, 2.4, 0], [1.3, 2.4, 0], 0.13, 0xc5a46b);
-}
-
-function buildWinterNursery(parent, x, z) {
-  const root = groupAt(parent, x, 0, z);
-  const glass = material(0xa7c9b4, { transparent: true, opacity: 0.34 });
-  box(root, 6.8, 2.6, 4.8, glass, 0, 1.6, 0);
-  box(root, 7.2, 0.15, 5.2, glass, 0, 3.0, 0);
-  for (const side of [-1, 1]) {
-    for (let index = 0; index < 4; index += 1) {
-      box(root, 0.1, 2.9, 0.1, 0xe1dbb7, -3.3 + index * 2.2, 1.55, side * 2.4);
-    }
-    box(root, 6, .4, 1.3, 0x73563a, 0, .4, side);
-    for (let i = 0; i < 4; i++) cylinder(root, .22, .55, 0x6d954b, -2.4 + i * 1.6, .85, side, 5);
-  }
-  label(root, 'WINTER NURSERY', 0, 2.4, 2.5, 4.9);
+  const light = new THREE.PointLight(0xffb947, 80, 23, 2); light.position.set(0, 3, 0); root.add(light);
+  label(root, 'WINTER GREENHOUSE', 0, 3.6, 3.1, 7);
+  return root;
 }

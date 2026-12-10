@@ -28,7 +28,7 @@ export function panelTabs(active) {
   return `<nav class="panel-tabs">${button('almanac', 'ALMANAC [N]', '', active === 'almanac')}${button('shop', 'CO-OP [B]', '', active === 'shop')}${button('granary', 'LEDGER [G]', '', active === 'granary')}</nav>`;
 }
 
-export function icon(name, label = '') {
+export function icon(name) {
   const paths = {
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12l2 2M4 20l2-2M18 6l2-2"/>',
     rain: '<path d="M4 14a4 4 0 011-8 6 6 0 0111 0 4 4 0 010 8H4m2 3l-2 4m8-4l-2 4m8-4l-2 4"/>',
@@ -41,7 +41,7 @@ export function icon(name, label = '') {
     key: '<circle cx="8" cy="7" r="5"/><path d="M10 11l10 10m-5-5l3-3m0 6l3-3"/>',
     fertilizer: '<path d="M12 1v13m-5 0h10v5l-5 4-5-4zM4 7h3m10 0h3"/>',
   };
-  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><title>${label}</title>${paths[name] || paths.wheat}</svg>`;
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${paths[name] || paths.wheat}</svg>`;
 }
 
-export function weatherIcon(weather) { return icon(weather === 'Frost' ? 'frost' : ['Rain', 'Storm', 'Overcast'].includes(weather) ? 'rain' : 'sun'); }
+export function weatherIcon(weather) { return icon(['Frost', 'Snow'].includes(weather) ? 'frost' : ['Rain', 'Storm', 'Overcast'].includes(weather) ? 'rain' : 'sun'); }

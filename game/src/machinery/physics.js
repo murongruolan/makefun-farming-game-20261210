@@ -11,7 +11,7 @@ export function advanceVehicle(state, catalog, input, delta) {
   v.steering = damp(v.steering, steer, 6, delta);
   v.yaw -= v.steering * Math.min(1, Math.abs(v.velocity) / 2) * .8 * (v.velocity < -.2 ? -1 : 1) * delta;
   const x = v.x + Math.sin(v.yaw) * v.velocity * delta, z = v.z - Math.cos(v.yaw) * v.velocity * delta;
-  if (!collisionAt(x, z, 2.5)) { v.x = clamp(x, -160, 160); v.z = clamp(z, -75, 310); }
+  if (!collisionAt(x, z, state.vehicleTier === 2 ? 4.25 : 2.5)) { v.x = clamp(x, -160, 160); v.z = clamp(z, -75, 310); }
   else v.velocity *= -.08;
   if (Math.abs(v.velocity) > .1 || state.working) state.diesel = Math.max(0, state.diesel - spec.burn * (.4 + Math.abs(v.velocity) / spec.speed + (state.working ? .8 : 0)) * delta);
   if (!state.diesel) state.working = false;

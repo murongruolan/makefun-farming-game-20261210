@@ -9,11 +9,11 @@ export function createFieldEffects(scene, state) {
   mesh.frustumCulled = false; scene.add(mesh);
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.78, 2, 48), new THREE.MeshBasicMaterial({ color: 0xffd66c, side: THREE.DoubleSide, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = .3; scene.add(ring);
-  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => new THREE.Vector3(x * 1.83, 0, z * 1.83));
-  const square = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(corners), new THREE.LineBasicMaterial({ color: 0xffdf77 }));
+  const square = new THREE.Mesh(new THREE.RingGeometry(1.77 * Math.SQRT2, 1.83 * Math.SQRT2, 4, 1, Math.PI / 4), new THREE.MeshBasicMaterial({ color: 0xffdf77, side: THREE.DoubleSide }));
+  square.rotation.x = -Math.PI / 2;
   scene.add(square);
-  const arc = new THREE.Mesh(new THREE.TorusGeometry(1.3, .045, 4, 24, Math.PI * .8), new THREE.MeshBasicMaterial({ color: 0xffebae, transparent: true, opacity: .8 }));
-  arc.rotation.x = -Math.PI / 2; scene.add(arc);
+  const arc = new THREE.Mesh(new THREE.RingGeometry(2.1, 2.28, 48, 1, 0, Math.PI * 1.15), new THREE.MeshBasicMaterial({ color: 0x8ff7e8, transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false }));
+  scene.add(arc);
   function emit(x, y, z, type = 0, count = 20) {
     for (let i = 0; i < count; i++) {
       if (particles.length === capacity) particles.shift();
@@ -33,7 +33,12 @@ export function createFieldEffects(scene, state) {
       ring.position.set(target.x, .32, target.z);
     }
     arc.visible = Boolean(cell && state.player.swing > 0 && !state.driving);
-    if (cell) { arc.position.set(cell.x, .5, cell.z); arc.rotation.z = state.player.swing * 3; }
+    if (cell) {
+      const p = state.player;
+      arc.position.set(p.x + Math.sin(p.yaw) * 2, 1.7, p.z - Math.cos(p.yaw) * 2);
+      arc.rotation.set(-.65, -p.yaw, p.swing * 2);
+      arc.material.color.setHex(state.tool === 2 ? 0x8ff7e8 : 0xffdc73);
+    }
     mesh.count = 0;
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i]; p.life -= delta;

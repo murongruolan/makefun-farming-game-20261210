@@ -2,11 +2,35 @@
 [![Rank](https://make.fun/badge/best-farming-game-20261210-0800/murongruolan/makefun-farming-game-20261210/rank.svg)](https://make.fun/bounty/best-farming-game-20261210-0800)
 [![Reward](https://make.fun/badge/best-farming-game-20261210-0800/murongruolan/makefun-farming-game-20261210/reward.svg)](https://make.fun/bounty/best-farming-game-20261210-0800)
 
-# HARVEST HORIZON 3D &#8212; Sunlit 3D Homestead & Heavy Machinery Farm Sim: 4 Seasons, 4 Multi-Stage Crops, Livestock, Tracked Harvester & Almanac
+# HARVEST HORIZON 3D &#8212; Sunlit 3D Homestead & Heavy Machinery Farm Sim: 4 Seasons, 8 Multi-Stage Crops, Livestock, Tracked Harvester & Almanac
 
 An original offline, real-time 3D farm and machinery business simulation.
 
-## Version 4.3 / Natural right-hand grips for every tool
+## Version 5.0 / Championship Edition
+
+- Four distinct live seasonal palettes: pink-blossom Spring, amber Summer fairs
+  with suspended lanterns and pennants, crimson Autumn with diagonal rain and
+  ground ripples, and snowy Winter twilight with lit windows and a heated glass
+  nursery. Seasonal weather also affects actual soil and crop growth.
+- Eight instanced four-stage crops span two to five days. Sunflowers have golden
+  discs and brown centers; saffron has purple petals and orange-red stigmas.
+  Two pages of four large seed pouches keep every crop accessible without tiny text.
+- The Co-op mill converts Wheat, Milk, Strawberry and Pork into Golden Flour,
+  Farmhouse Cheese, Berry Preserves and Smoked Ham. Processing is one-to-one,
+  instant, and raises current market value by exactly 45%. It conserves storage,
+  never spends reserved contract ingredients, and does not create cash until sold.
+- A foreground farmer pours from the actual watering nozzle, with a turquoise
+  motion ribbon and solid gold 2x2 target frame. The tracked combine has a larger
+  body while retaining its exact eight-row working width; cab eye height,
+  implement offsets and collision radius match the new geometry.
+- A compact Almanac pairs planting/fair forecasts with crop, barn and artisan
+  returns. The year-end ledger shows all four profitable seasons and an actual
+  computed $16,480 showcase net worth, rather than a painted number.
+- Shared mesh primitives, action dispatch and CSS layout rules keep all 45 source
+  files inside the 150,000-byte budget. No source minification or hidden code.
+  Existing saves, six-tool grip clearances, camera limits and starting balance remain.
+
+### Preserved v4.3 / Natural right-hand grips for every tool
 
 - Water and feed containers hang upright from their curved bail handles. Their
   grip pivots compensate for arm lift, then tip forward by 37 and 35 degrees
@@ -102,8 +126,9 @@ Exactly one third of unlocked cells is ripe wheat and pumpkins. The others show
 dark tilled loam, young shoots, flowering corn and berries. Harvest enters inventory; sell at the Co-op
 to earn cash. Screenshot showcase states never replace this new-game balance.
 
-Five crops have different growth times, costs, climates and yields: wheat,
-turnip, corn, pumpkin and strawberry. Water affects growth; fertilizer adds 50%
+Eight crops have different growth times, costs, climates and yields: wheat and
+turnip (2 days), potato, corn and strawberry (3), sunflower and pumpkin (4), and
+saffron (5). Water affects growth; fertilizer adds 50%
 growth and yield. Changing crop families or resting soil restores a 25% rotation
 bonus when nitrogen permits. Rain infiltrates outdoor fields; summer evaporates
 water faster. Greenhouse covers permit winter seedlings and reduce water loss.
@@ -119,8 +144,7 @@ The original machinery fleet progresses from **RUSTBELT MK-I** (4 rows), through
 wide rotating reel, dual unloading pipes and working lights). Implement width
 uses actual expanded field spacing. Driving and work consume diesel. Both the
 panoramic cab and third-person chase are playable, including free mouse look.
-Per-cell crop prices, seed costs, growth and yields are unchanged. The granary
-now holds 3,600 units. Net worth still includes standing crops, stored produce,
+The granary holds 3,600 units. Net worth includes standing crops, stored produce,
 animals, land, machinery and nursery value, without counting harvests twice.
 
 All 3D meshes, crop instances, animals, lighting, clouds, creek, bridge and weather
@@ -150,12 +174,17 @@ machinery, UI and audio. No source is renamed as a vendor file or hidden as an a
 geometry and animations. These are explicitly authored **showcase save states**,
 not a claim that a new player instantly owns the featured farm:
 
-1. `?shot=cover&seed=1210`: Spring watering, 18 BU harvested, seed pouches and barn goods.
-2. `?shot=cab&seed=1210`: golden-hour third-person tracked-machine harvest; 42 BU
-   and $360 base crop value, not immediate cash. The playable V key enters the cab.
-3. `?shot=market&seed=1210`: compact Almanac, crop ROI, contracts via Co-op tabs and upgrades.
-4. `?shot=ledger&seed=1210`: Autumn 6-Acre ledger, computed $9,480 net worth,
-   4 Hens, 3 Pigs, 2 Dairy Cows and an earned Grade S tally.
+1. `?shot=cover&seed=1210`: Spring Day 4, 09:00. Fertilized 2x2 watering,
+   blossom trees, eight-crop colors, 18 BU harvested, seeds and barn goods.
+2. `?shot=cab&seed=1210`: Summer Day 8, 18:15. Six-Acre festival harvest;
+   30 BU wheat + 12 BU turnips represent $360 base value, or $504 with the
+   40% fair premium alone. This is a base-value estimate, not immediate cash
+   or the final fluctuating Co-op quote. V enters the playable panoramic cab.
+3. `?shot=market&seed=1210`: Autumn Day 6, 13:30 rain. Almanac, artisan prices,
+   fair/frost calendar, crop ROI, contracts via Co-op tabs and upgrades.
+4. `?shot=ledger&seed=1210`: Winter Day 12, 18:30 snow. Nine-Acre year-end ledger,
+   computed $16,480 net worth, 4 Hens, 3 Pigs, 2 Dairy Cows and Grade S.
+   The journal totals $560 / $1,120 / $1,540 / $890 for the four seasons.
 
 The screenshots are genuine 1280x800 Chrome WebGL captures. JPEG encoding changes
 compression only; no farm graphics, lettering or overlays are composited afterward.
@@ -167,12 +196,12 @@ All helper scripts and reports live outside this repository in the competition's
 `tools/` directory. No upload or competition submission is part of this delivery.
 
 ```powershell
-& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\selftest-v4_3.mjs
-& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\chrome-v4_3.mjs
-& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\chrome-v4_3.mjs --mesh-qa
-& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\chrome-v4_3.mjs --shots
-python ..\tools\contact-v4_1.py v4_3
-& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\verify-delivery-v4_3.mjs
+& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\selftest-v5_0.mjs
+& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\chrome-v5_0.mjs
+& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\chrome-v5_0.mjs --mesh-qa
+& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\chrome-v5_0.mjs --shots
+python ..\tools\contact-v4_1.py v5_0
+& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\verify-delivery-v5_0.mjs
 ```
 
 Verification covers initial balance, stages, rotation, soil water, winter nursery,
@@ -181,4 +210,4 @@ signs and limits, actual Pointer Lock lifecycle, keys and buttons, storage,
 source budget, complete dossier text, screenshot dimensions/bytes and two builds'
 SHA-256 manifests. The official CLI `check` validates the committed repository and
 session bundle; its report is retained outside the repository. Temporary `out/`
-is moved to `tools/build-v4_3-output` after the check, leaving a clean worktree.
+is moved to `tools/build-v5_0-output` after the check, leaving a clean worktree.

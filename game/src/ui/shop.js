@@ -5,9 +5,9 @@ import { formatMoney } from '../core/catalog.js';
 export function createCoopMarket(host, state, catalog) {
   return createView(host, 'modal shop', () => {
     const orders = state.contracts.filter(c => ['open', 'accepted'].includes(c.status));
-    const goods = Object.keys(catalog.crops).concat(['eggs', 'meat', 'milk', 'wool']);
+    const goods = [...Object.keys(catalog.crops), ...Object.keys(catalog.goodsPrices), ...Object.keys(catalog.artisan)];
     const trade = goods.map(key => `<div class="trade-row">
-      <span>${key.toUpperCase()}<small>${state.inventory[key]} IN STOCK</small></span>
+      <span>${(catalog.artisan[key]?.name || key).toUpperCase()}<small>${state.inventory[key]} IN STOCK</small></span>
       ${button('sell', '$' + marketPrice(state, catalog, key) + ' / SELL', key)}</div>`).join('');
     const seeds = Object.entries(catalog.crops).map(([key, crop]) =>
       button('buy', crop.name + ' x12<br><b>$' + crop.seed * 12 + '</b>', 'seed:' + key + ':12')).join('');
@@ -30,7 +30,9 @@ export function createCoopMarket(host, state, catalog) {
             ${button('upgrade', 'NURSERY / $180', 'greenhouse:0')}
             ${button('upgrade', 'S-450 / $550', 'machine:1', false, state.vehicleTier >= 1)}
             ${button('upgrade', 'TR-9000 / $1,500', 'machine:2', false, state.vehicleTier === 2)}
-          </div><h3>BARN CARE</h3>
+          </div><h3>ARTISAN MILL / +45% VALUE</h3>
+          <div class="purchase-grid">${Object.entries(catalog.artisan).map(([key, r]) => button('process', r.name + '<br>PROCESS ' + state.inventory[r.input] + ' ' + r.input.toUpperCase(), key)).join('')}</div>
+          <h3>BARN CARE</h3>
           <div class="purchase-grid">${button('trough', 'FILL FEED TROUGH')}${button('collect', 'COLLECT PRODUCE')}
             ${['hen', 'pig', 'cow', 'sheep'].map(k => button('breed', 'BREED ' + k.toUpperCase(), k)).join('')}
           </div>

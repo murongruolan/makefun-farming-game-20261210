@@ -8,7 +8,7 @@ export function createImplementController(state, catalog, effects, audio, floati
     if (elapsed < .16) return;
     elapsed = 0;
     const v = state.vehicle;
-    const mode = state.mode, forward = mode === 3 ? 4.25 : -3;
+    const mode = state.mode, forward = (mode === 3 ? 4.25 : -3) * (state.vehicleTier === 2 ? 1.7 : 1);
     const x = v.x + Math.sin(v.yaw) * forward, z = v.z - Math.cos(v.yaw) * forward;
     let amount = 0, value = 0, plots = 0;
     for (const cell of swathCells(state, catalog, x, z)) {

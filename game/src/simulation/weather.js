@@ -1,7 +1,8 @@
 export function weatherForDay(seed, day) {
   const season = Math.floor((day - 1) / 12) % 4;
   const roll = ((Math.imul(seed, 31) + day * 17 + 5) >>> 0) % 12;
-  if (season === 3 && roll < 6) return 'Frost';
+  if (season === 2 && day % 12 === 0) return 'Frost';
+  if (season === 3 && roll < 6) return roll < 4 ? 'Snow' : 'Frost';
   return roll < 3 ? 'Rain' : roll === 3 ? 'Storm' : roll < 5 ? 'Overcast' : 'Sunny';
 }
 

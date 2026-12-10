@@ -43,15 +43,15 @@ export function bootHarvestHorizon() {
   const host = document.getElementById('hud'), world = createSunnyWorld(document.getElementById('world'));
   const { scene, camera, renderer } = world;
   const terrain = createAcreTerrain(scene, state), crops = createCropGeometryLibrary(scene, state);
-  const buildings = buildFarmsteadBuildings(scene), livestock = createLivestockModels(scene, state);
-  const coop = createCountryCoop(scene), scenery = createValleyScenery(scene, state, terrain);
+  const buildings = buildFarmsteadBuildings(scene, state), livestock = createLivestockModels(scene, state);
+  const coop = createCountryCoop(scene, state), scenery = createValleyScenery(scene, state, terrain);
   const effects = createFieldEffects(scene, state), fleet = createMachineFleet(scene, state, catalog);
   const cab = createFirstPersonCab(scene, state, catalog), hands = createFirstPersonTools(camera, state);
   const farmerCamera = createFarmerCamera(scene, camera, state);
   const audio = createFarmAudio(), ambience = createSeasonalAmbience(audio, state), storage = createSaveStorage(safeStorage());
   const floating = createWorldFloatingLayer(host, camera, state);
   const views = [createTopStatusBar(host, state, catalog), createAdaptiveToolbar(host, state, catalog),
-    createHomesteadMap(host, state, catalog), createHomesteadAlmanac(host, state, catalog),
+    createHomesteadMap(host, state), createHomesteadAlmanac(host, state, catalog),
     createCoopMarket(host, state, catalog), createGranaryLedger(host, state, catalog), createOpeningGuide(host, state, storage)];
   let controls, interactions, rendered = -1;
   function refresh() {
@@ -65,7 +65,7 @@ export function bootHarvestHorizon() {
   const newDay = () => { beginDayWeather(state); synchronizeContracts(state, catalog); storage.save(state); };
   function nextDay() { if (state.started) { finishDay(state, catalog, grow); newDay(); refresh(); } }
   function diagnostics() {
-    return { version: '4.3', ok: assertState(state), acres: state.acres, cells: state.cells.length,
+    return { version: '5.0', ok: assertState(state), acres: state.acres, cells: state.cells.length,
       locked: state.locked, render: { ...renderer.info.render } };
   }
   const bindings = bindHudActions(host, state, catalog, { audio, storage, refresh, nextDay, diagnostics,
@@ -88,8 +88,8 @@ export function bootHarvestHorizon() {
   function render(alpha, delta) {
     farmerCamera.update(delta); interactions.updateAim();
     buildings.update(state.totalTime); livestock.update(state.totalTime); coop.update(state.totalTime);
-    scenery.update(state.totalTime); crops.update(state.totalTime); fleet.update(state.totalTime, delta);
-    cab.update(); hands.update(state.totalTime); updateSky(world, state); refresh();
+    scenery.update(state.totalTime); crops.update(state.totalTime); fleet.update(delta);
+    cab.update(); hands.update(); updateSky(world, state); refresh();
     floating.update(delta, interactions.prompt()); renderer.render(scene, camera);
   }
   const loop = createFixedLoop(update, render);

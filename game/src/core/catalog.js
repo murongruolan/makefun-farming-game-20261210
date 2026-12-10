@@ -2,10 +2,19 @@ export function createCatalog() {
   return {
     crops: {
       wheat: { name: 'Wheat', days: 2, seed: 2, price: 8, yield: 3, season: [0, 1, 2] },
-      turnip: { name: 'Turnip', days: 1, seed: 3, price: 10, yield: 2, season: [0, 2, 3] },
+      turnip: { name: 'Turnip', days: 2, seed: 3, price: 10, yield: 2, season: [0, 2, 3] },
       corn: { name: 'Corn', days: 3, seed: 4, price: 16, yield: 4, season: [0, 1] },
       pumpkin: { name: 'Pumpkin', days: 4, seed: 7, price: 30, yield: 3, season: [1, 2] },
       strawberry: { name: 'Strawberry', days: 3, seed: 6, price: 24, yield: 3, season: [0, 1] },
+      potato: { name: 'Potato', days: 3, seed: 4, price: 14, yield: 4, season: [0, 2] },
+      sunflower: { name: 'Sunflower', days: 4, seed: 8, price: 32, yield: 3, season: [1, 2] },
+      saffron: { name: 'Saffron', days: 5, seed: 12, price: 52, yield: 3, season: [0, 2] },
+    },
+    artisan: {
+      flour: { name: 'Golden Flour', input: 'wheat' },
+      cheese: { name: 'Farmhouse Cheese', input: 'milk' },
+      preserves: { name: 'Berry Preserves', input: 'strawberry' },
+      ham: { name: 'Smoked Ham', input: 'meat' },
     },
     machines: [
       { name: 'RUSTBELT MK-I', short: 'MK-I', width: 4, speed: 9, tank: 40, price: 0, burn: .018, color: 0xbb6740 },
@@ -21,6 +30,8 @@ export function createCatalog() {
       { day: 3, name: 'Seedling Fair', good: 'turnip', premium: 1.35 },
       { day: 4, name: 'Harvest Fair', good: 'all', premium: 1.4 },
       { day: 18, name: 'Summer Table', good: 'corn', premium: 1.5 },
+      { day: 20, name: 'Harvest Fair', good: 'all', premium: 1.4 },
+      { day: 32, name: 'Autumn Fair', good: 'all', premium: 1.4 },
       { day: 30, name: 'Harvest Exchange', good: 'wheat', premium: 1.6 },
       { day: 34, name: 'Orchard Supper', good: 'pumpkin', premium: 1.5 },
       { day: 42, name: 'Winter Pantry', good: 'eggs', premium: 1.6 },

@@ -30,9 +30,9 @@ export function createWorldFloatingLayer(host, camera, state) {
       const w = item.element.offsetWidth, h = item.element.offsetHeight;
       let x = Math.max(12, Math.min(innerWidth - w - 12, (point.x * .5 + .5) * innerWidth - w / 2));
       let y = Math.max(112, Math.min(innerHeight - 196, (-point.y * .5 + .5) * innerHeight));
-      for (const box of occupied) {
-        if (x < box.x + box.w && x + w > box.x && y < box.y + box.h + 6 && y + h > box.y - 6) y = box.y + box.h + 8;
-      }
+      let overlap;
+      while ((overlap = occupied.find(b => x < b.x + b.w && x + w > b.x && y < b.y + b.h + 6 && y + h > b.y - 6))) y = overlap.y + overlap.h + 8;
+      if (y + h > innerHeight - 150) { item.element.hidden = true; continue; }
       item.element.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
       occupied.push({ x, y, w, h });
     }

@@ -11,8 +11,9 @@ export function createAdaptiveToolbar(host, state, catalog) {
     }
     const tools = [[0, 'Hoe', 'hoe'], [2, 'Water', 'water'], [4, 'Sickle', 'sickle'], [5, 'Feed', 'feed'], [6, 'Key', 'key'], [3, 'Fertilize', 'fertilizer']];
     const stock = granaryInventory(state, catalog);
+    const seeds = state.seedPage ? ['turnip', 'potato', 'sunflower', 'saffron'] : ['wheat', 'corn', 'pumpkin', 'strawberry'];
     return `<div class="dock-group tools"><h3>TOOLS <span>[1-6] / WHEEL</span></h3><div class="tool-slots">${tools.map(([id, name, symbol], i) => button('tool', `<small>${i + 1}</small>${icon(symbol)}<span>${name}</span>`, String(id), state.tool === id)).join('')}</div></div>
-      <div class="dock-group seeds"><h3>SEEDS <span>CLICK TO SOW</span></h3><div class="seed-slots">${['wheat', 'corn', 'pumpkin', 'strawberry'].map(key => button('crop', `<i class="seed-pouch ${key}">${icon('wheat')}</i><b>${state.seeds[key]}</b><span>${catalog.crops[key].name}</span>`, key, state.selectedCrop === key && state.tool === 1)).join('')}</div></div>
+      <div class="dock-group seeds"><h3>SEEDS ${button('seedpage', state.seedPage ? '5-8 / NEXT >' : '1-4 / NEXT >')}</h3><div class="seed-slots">${seeds.map(key => button('crop', `<i class="seed-pouch ${key}">${icon('wheat')}</i><b>${state.seeds[key]}</b><span>${catalog.crops[key].name}</span>`, key, state.selectedCrop === key && state.tool === 1)).join('')}</div></div>
       <div class="dock-group harvest"><h3>HARVEST &amp; BARN</h3><div class="harvest-slots"><span><b>${stock.grain}</b>GRAIN BU</span><span><b>${state.inventory.eggs}</b>EGGS</span><span><b>${state.inventory.meat}</b>PORK</span><span class="value-badge"><b>${formatMoney(stock.value)}</b>VALUE</span></div></div>`;
   }, () => state.started && !state.panel);
 }

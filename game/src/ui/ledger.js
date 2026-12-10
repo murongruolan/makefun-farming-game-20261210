@@ -7,7 +7,7 @@ export function createGranaryLedger(host, state, catalog) {
   return createView(host, 'modal ledger', () => {
     const stock = granaryInventory(state, catalog), tally = seasonTally(state, catalog);
     const max = Math.max(1, ...tally.returns.map(r => Math.abs(r.net)));
-    const title = state.panel === 'summary' ? 'DAY ' + state.summary.day + ' COMPLETE' : state.screenshot === 'ledger' ? 'AUTUMN COMPLETE' : 'Farm & Granary Ledger';
+    const title = state.panel === 'summary' ? 'DAY ' + state.summary.day + ' COMPLETE' : state.screenshot === 'ledger' ? 'YEAR 1 COMPLETE' : 'Farm & Granary Ledger';
     const herd = ['hen', 'pig', 'cow', 'sheep'].map(type => {
       const count = state.animals.filter(a => a.type === type).length;
       return count ? animalLabel(type, count) : '';
@@ -26,7 +26,7 @@ export function createGranaryLedger(host, state, catalog) {
         ${tally.barn.map(row => `<div><b>${row.quantity}</b><span>${row.key.toUpperCase()} / ${formatMoney(row.value)}</span></div>`).join('')}
       </div>
       <div class="herd-line">${herd}</div>
-      <div class="stock-line">${Object.keys(catalog.crops).map(k => `${k.toUpperCase()} ${state.inventory[k]}`).join(' / ')}</div>
+      <div class="stock-line">ARTISAN / ${Object.keys(catalog.artisan).map(k => `${k.toUpperCase()} ${state.inventory[k]}`).join(' / ')}</div>
       <div class="ledger-foot">
         <span>STORAGE ${Math.ceil(stock.used)} / ${stock.capacity}<br>MARKET VALUE <b>${formatMoney(stock.value)}</b></span>
         <span>${state.panel === 'summary' ? 'TODAY NET <b>' + formatMoney(state.summary.net) + '</b><br>' + state.summary.harvested + ' BU HARVESTED' : 'Care daily. Trade on fair days.'}</span>

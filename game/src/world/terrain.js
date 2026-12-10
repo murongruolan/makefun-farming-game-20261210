@@ -24,6 +24,7 @@ export function createAcreTerrain(scene, state) {
   tiles.receiveShadow = true; root.add(tiles);
   const dummy = new THREE.Object3D(), color = new THREE.Color();
   function sync() {
+    tiles.material.roughness = ['Rain', 'Storm'].includes(state.weather) ? .18 : .65;
     fields.forEach((f, i) => { f.visible = i < state.acres; });
     for (const cell of state.cells) {
       dummy.position.set(cell.x, cell.unlocked ? .18 : -8, cell.z); dummy.updateMatrix();

@@ -49,10 +49,10 @@ export function cameraPose(state, position, target) {
   const p = state.player, v = state.vehicle;
   if (state.screenshot || !state.started) {
     if (state.screenshot === 'cab') {
-      position.set(v.x + 18, 13, v.z + 24); target.set(v.x, 2, v.z - 2);
+      position.set(v.x + 20, 13, v.z + 29); target.set(v.x - 3, 4, v.z - 7);
     } else if (['market', 'ledger'].includes(state.screenshot)) {
-      position.set(-85, 58, 152); target.set(0, 1, 28);
-    } else { position.set(20, 30, 147); target.set(-12, 1, 47); }
+      position.set(-32, 22, 74); target.set(26, 3, -5);
+    } else { position.set(-15, 9, 66); target.set(-17, -3, 0); }
     return;
   }
   const yaw = p.yaw + (state.driving ? v.yaw : 0), actor = state.driving ? v : p;

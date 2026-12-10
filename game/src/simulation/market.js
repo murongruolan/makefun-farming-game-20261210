@@ -1,6 +1,7 @@
 import { festivalOn } from './calendar.js';
 
 export function marketPrice(state, catalog, good) {
+  if (catalog.artisan[good]) return Math.round(marketPrice(state, catalog, catalog.artisan[good].input) * 145) / 100;
   const base = catalog.crops[good]?.price || catalog.goodsPrices[good] || 0;
   const fair = festivalOn(state.day, catalog);
   const premium = fair && (fair.good === good || fair.good === 'all') ? fair.premium : 1;
@@ -18,12 +19,26 @@ export function transact(state, amount) {
 
 export function sellProduce(state, catalog, good, quantity = Infinity) {
   if (!marketPrice(state, catalog, good)) return { ok: false, text: 'Not a market good' };
-  const reserved = state.contracts.filter(c => c.status === 'accepted' && c.good === good).reduce((n, c) => n + c.quantity, 0);
-  const amount = Math.min(Math.max(0, state.inventory[good] - reserved), Math.floor(quantity));
+  const amount = Math.min(availableStock(state, good), Math.floor(quantity));
   if (!(amount > 0)) return { ok: false, text: 'No unreserved stock to sell' };
   const value = amount * marketPrice(state, catalog, good);
   state.inventory[good] -= amount; transact(state, value);
   return { ok: true, text: 'SOLD +' + value, amount, value };
+}
+
+export function processArtisan(state, catalog, good) {
+  const recipe = catalog.artisan[good];
+  const amount = recipe ? availableStock(state, recipe.input) : 0;
+  if (!amount) return { ok: false, text: 'No unreserved ingredients' };
+  // One-to-one conversion; only sales affect cash.
+  state.inventory[recipe.input] -= amount;
+  state.inventory[good] += amount; state.revision++;
+  return { ok: true, amount, text: recipe.name.toUpperCase() + ' +' + amount + ' / VALUE +45%' };
+}
+
+function availableStock(state, good) {
+  const reserved = state.contracts.filter(c => c.status === 'accepted' && c.good === good).reduce((n, c) => n + c.quantity, 0);
+  return Math.max(0, (state.inventory[good] || 0) - reserved);
 }
 
 export function buySupply(state, catalog, kind, key, quantity = 1) {

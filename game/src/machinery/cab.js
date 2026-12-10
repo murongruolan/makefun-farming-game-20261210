@@ -44,6 +44,7 @@ export function createFirstPersonCab(scene, state, catalog) {
 }
 
 export function cabEyePosition(state) {
-  return { x: state.vehicle.x + Math.sin(state.vehicle.yaw) * .7,
-    y: state.vehicleTier === 2 ? 4.25 : 3.5, z: state.vehicle.z - Math.cos(state.vehicle.yaw) * .7 };
+  const scale = state.vehicleTier === 2 ? 1.7 : 1;
+  return { x: state.vehicle.x + Math.sin(state.vehicle.yaw) * .7 * scale,
+    y: scale > 1 ? 4.25 * scale : 3.5, z: state.vehicle.z - Math.cos(state.vehicle.yaw) * .7 * scale };
 }

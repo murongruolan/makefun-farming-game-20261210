@@ -16,6 +16,9 @@ export function createCropGeometryLibrary(scene, state) {
     ['pumpkin', new THREE.SphereGeometry(1, 8, 4), 0xf18a24, 6],
     ['rib', leaf, 0xe4721c, 36], ['berry', fruit, 0xe84738, 18],
     ['turnip', fruit, 0xead3cd, 6], ['nutrient', fruit, 0xffda70, 19],
+    ['potato', fruit, 0xb88750, 18], ['violet', leaf, 0x9c4edc, 36],
+    ['disc', new THREE.CylinderGeometry(1, 1, .2, 12), 0xffd331, 6],
+    ['heart', fruit, 0x51301d, 6], ['stigma', stem, 0xff7c31, 18],
   ];
   for (const [name, geometry, color, perCell] of types) {
     const mesh = new THREE.InstancedMesh(geometry, material(color), state.cells.length * perCell);
@@ -52,30 +55,42 @@ export function createCropGeometryLibrary(scene, state) {
       }
     }
   }
-  function corn(stage) {
-    const h = stage === 1 ? .5 : stage === 2 ? 2.7 : 3.3;
+  function tallCrop(stage) {
+    const corn = cell.crop === 'corn', sunflower = cell.crop === 'sunflower';
+    const h = stage === 1 ? .4 : corn ? (stage === 3 ? 3.3 : 2.7) : sunflower ? 2.8 : .7;
     for (let i = 0; i < 6; i++) {
-      const x = (i % 2 - .5) * 2.1, z = (Math.floor(i / 2) - 1) * 1.4;
+      const x = (i % 2 - .5) * 2, z = (Math.floor(i / 2) - 1) * 1.4;
       put('stem', x, h / 2, z, 2, h, 2);
-      for (let j = 0; j < 5; j++) {
+      for (let j = 0; j < (corn ? 5 : 2); j++) {
         const side = j % 2 ? -1 : 1;
         put(stage === 1 ? 'sprout' : 'leaf', x + side * .35, .25 + j * h * .16, z, stage === 1 ? .4 : .95, .16, .38, j * 1.6, side * .4);
       }
-      if (stage > 1) {
+      if (stage < 2) continue;
+      if (corn) {
         put('ear', x + .3, h * .7, z, .3, .6, .28, 0, -.2);
         for (let j = 0; j < 4; j++) put('flower', x + (j - 1.5) * .13, h + j % 2 * .14, z, .13, .24, .13);
+      } else if (sunflower) {
+        const size = stage === 3 ? .75 : .4;
+        put('disc', x, h, z, size, 1, size, 0, Math.PI / 2);
+        put('heart', x, h, z + .14, .3, .3, .15);
+      } else {
+        for (let j = 0; j < 6; j++) {
+          const a = j * Math.PI / 3;
+          put('violet', x + Math.sin(a) * .28, h, z + Math.cos(a) * .28, .22, .42, .22, a, .3);
+        }
+        for (let j = 0; j < 3; j++) put('stigma', x + (j - 1) * .12, h + .3, z, 1, .4, 1);
       }
     }
   }
   function orchard(stage) {
     for (let i = 0; i < 6; i++) {
       const x = (i % 2 - .5) * 2, z = (Math.floor(i / 2) - 1) * 1.4;
-      const scale = stage === 1 ? .4 : .95;
+      const scale = stage === 1 ? .4 : 1.1;
       put(stage === 1 ? 'sprout' : 'leaf', x, .15, z, scale, .28, scale, i);
       if (stage === 2) put('flower', x, .55, z, .2, .15, .2);
       if (stage !== 3) continue;
       const type = cell.crop === 'strawberry' ? 'berry' : cell.crop;
-      const size = type === 'pumpkin' ? .8 : .42;
+      const size = type === 'pumpkin' ? .94 : .48;
       put(type, x, size * .7, z, size, size * .85, size);
       put('stem', x, size * 1.4, z, 1.8, .3, 1.8);
       if (type === 'pumpkin') for (let j = 0; j < 6; j++) {
@@ -94,7 +109,7 @@ export function createCropGeometryLibrary(scene, state) {
       if (!cell.unlocked || !cell.crop) continue;
       const stage = cropStage(cell);
       if (cell.crop === 'wheat') wheat(stage);
-      else if (cell.crop === 'corn') corn(stage);
+      else if (['corn', 'sunflower', 'saffron'].includes(cell.crop)) tallCrop(stage);
       else orchard(stage);
       if (cell.fertility) put('nutrient', 1.9, .3, -1.9, .08, .08, .08);
     }

@@ -1,9 +1,9 @@
 import * as THREE from '../../vendor/three.module.min.js';
-import { box, cylinder } from './sky.js';
+import { box, cylinder, groupAt } from './sky.js';
 import { SITES } from '../core/catalog.js';
 
 export function createLivestockModels(scene, state) {
-  const root = new THREE.Group(), models = new Map(); scene.add(root);
+  const root = groupAt(scene, 0, 0, 0), models = new Map();
   const x = SITES.pen.x, z = SITES.pen.z;
   box(root, 5, 2.8, 4, 0xb47344, x + 6, 1.4, z - 7);
   box(root, 5.7, .3, 4.5, 0x704b36, x + 6, 3, z - 7);
@@ -36,7 +36,7 @@ function buildAnimal(type) {
   root.scale.setScalar(size * 1.6);
   box(root, 1.25, .95, 1.9, color, 0, 1, 0);
   if (cow) for (let i = 0; i < 4; i++) box(root, .06, .45, .55, 0x51463b, (i % 2 ? 1 : -1) * .64, 1.1, (i < 2 ? -.4 : .4));
-  const head = new THREE.Group(); head.position.set(0, 1.25, 1.1); root.add(head);
+  const head = groupAt(root, 0, 1.25, 1.1);
   box(head, .9, .8, .8, color);
   box(head, bird ? .25 : .65, .3, .25, bird ? 0xdf9c30 : 0xd98a82, 0, -.1, .48);
   for (const side of [-1, 1]) {

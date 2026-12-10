@@ -1,75 +1,71 @@
 import { applyFarmTool } from '../simulation/crops.js';
 import { farmNetWorth } from '../simulation/accounting.js';
 import { makeAnimal } from '../core/state.js';
-import { SITES } from '../core/catalog.js';
 
 export function configureScreenshotStage(state, catalog, query) {
-  const shot = query.get('shot');
-  if (!['cover', 'cab', 'market', 'ledger'].includes(shot)) return;
-  state.screenshot = shot; state.started = true; state.speed = 1;
-  state.minute = shot === 'cab' || shot === 'ledger' ? 1065 : 510;
-  state.weather = state.minute > 1000 ? 'Golden Dusk' : 'Sunny';
-  state.tool = 2; state.aim = 377; state.player.swing = .58;
-  Object.assign(state.player, { x: -2, z: 101, yaw: 0 });
-  Object.assign(state.vehicle, { x: 31, z: 13, yaw: -.45 });
-  for (const cell of state.cells) {
-    if (cell.acre === 1 && cell.row >= 8) { cell.crop = 'strawberry'; cell.growth = 1; }
-    if (cell.acre === 2) cell.crop = cell.row > 10 ? 'pumpkin' : 'wheat';
+  const shot = query.get('shot'), index = ['cover', 'cab', 'market', 'ledger'].indexOf(shot);
+  if (index < 0) return;
+  Object.assign(state, { screenshot: shot, started: true, speed: 1, season: index,
+    day: [4, 20, 30, 48][index], minute: [540, 1095, 810, 1110][index],
+    weather: ['Sunny', 'Golden Dusk', 'Rain', 'Snow'][index], tool: 2, aim: 230,
+    acres: [3, 6, 6, 9][index], money: [245, 1980, 2260, 0][index] });
+  Object.assign(state.player, { x: -18, z: 46, yaw: 0, swing: .58 });
+  Object.assign(state.vehicle, { x: -42, z: 13, yaw: -.45 });
+  const colors = ['wheat', 'pumpkin', 'sunflower', 'saffron', 'corn', 'strawberry', 'potato', 'turnip'];
+  for (const c of state.cells) {
+    c.unlocked = c.acre < state.acres;
+    c.crop = colors[(Math.floor(c.col / 3) + c.acre * 2) % 8]; c.growth = 1;
+    if (shot === 'cover' && c.acre === 0) { c.crop = c.row < 5 ? null : 'wheat'; c.growth = .15; }
+    if (shot === 'cover' && c.acre === 1 && c.row < 3) c.growth = .65;
+    if (shot === 'cover' && c.acre === 1) {
+      if (c.col < 3) { c.crop = c.row < 3 ? 'sunflower' : 'pumpkin'; c.growth = 1; }
+      if (c.col >= 3 && c.col < 6 && c.row < 3) { c.crop = 'wheat'; c.growth = 1; }
+      if (c.col >= 6 && c.col < 9 && c.row > 4) c.crop = 'strawberry';
+    }
+    if (shot === 'cover' && Math.hypot(c.x + 18, c.z - 46) < 7) c.growth = .12;
+    if (shot === 'market') c.moisture = 1;
+    if (shot === 'ledger') { c.crop = c.acre === 1 ? 'strawberry' : null; c.growth = .3; c.greenhouse = c.acre === 1; }
   }
   if (shot === 'cover') {
-    state.money = 245;
-    for (let id = 384; id < 390; id++) applyFarmTool(state, catalog, state.cells[id], 4);
-    for (const id of [365, 366, 377]) {
-      state.cells[id].growth = .16;
-      applyFarmTool(state, catalog, state.cells[id], 2);
+    Object.assign(state.inventory, { wheat: 18, eggs: 2, meat: 1, milk: 2 });
+    state.animals.push(makeAnimal('cow', 2));
+    state.animals[1].ready = 3;
+    for (const id of [230, 231, 242, 243]) {
+      const c = state.cells[id]; c.crop = 'corn'; c.growth = .18; c.fertility = 1;
+      applyFarmTool(state, catalog, c, 2);
     }
-    state.inventory.eggs = 2; state.inventory.meat = 1;
-    state.animals.find(a => a.type === 'hen').ready = 3;
   }
   if (shot === 'cab') {
-    state.vehicleTier = 2; state.driving = true; state.firstPerson = false; state.mode = 3; state.working = true;
-    state.money = 1980; state.diesel = 112;
-    Object.assign(state.vehicle, { x: 62, z: 72, yaw: Math.PI - .12, velocity: 10.4 });
-    for (const cell of state.cells.filter(c => c.unlocked)) {
-      cell.crop = cell.acre === 2 && cell.col < 2 ? 'pumpkin' : 'wheat'; cell.growth = 1;
+    Object.assign(state, { vehicleTier: 2, driving: true, firstPerson: false, mode: 3, working: true, diesel: 112 });
+    Object.assign(state.vehicle, { x: 36, z: 42, yaw: Math.PI - .12, velocity: 10.4 });
+    for (const c of state.cells) {
+      c.crop = ['wheat', 'sunflower', 'pumpkin'][c.col < 8 ? 0 : c.col < 10 ? 1 : 2];
+      if (Math.abs(c.x - 36) < 18.4 && c.z < 47) { c.crop = null; c.growth = 0; c.tilled = false; }
     }
-    for (let i = 0; i < 16; i++) {
-      const cell = state.cells[384 + i]; cell.crop = i < 10 ? 'wheat' : 'turnip';
-      applyFarmTool(state, catalog, cell, 4);
-    }
-    for (const cell of state.cells) {
-      const dx = cell.x - state.vehicle.x, dz = cell.z - state.vehicle.z;
-      if (Math.abs(dx) < 18.4 && dz > -26 && dz < 10) { cell.crop = null; cell.growth = 0; cell.tilled = false; }
-    }
+    state.inventory.wheat = 30; state.inventory.turnip = 12;
   }
-  if (shot === 'market') { state.panel = 'almanac'; state.money = 2260; }
+  if (shot === 'market') { state.panel = 'almanac'; state.selectedCrop = 'saffron'; }
   if (shot === 'ledger') {
-    state.day = 36; state.season = 2; state.acres = 6; state.panel = 'granary';
-    state.cells.forEach(c => {
-      c.unlocked = c.acre < 6;
-      c.crop = c.acre === 0 ? 'wheat' : c.acre === 1 ? 'corn' : null;
-      c.growth = c.acre === 0 ? 1 : .01;
-    });
-    state.cells.slice(384, 396).forEach(c => { c.crop = null; c.growth = 0; c.tilled = false; });
+    state.panel = 'granary'; state.vehicleTier = 2;
     state.animals = ['hen', 'hen', 'hen', 'hen', 'pig', 'pig', 'pig', 'cow', 'cow'].map(makeAnimal);
-    Object.assign(state.inventory, { wheat: 48, corn: 12, eggs: 14, meat: 4, milk: 8 });
-    state.ledger = Array.from({ length: 36 }, (_, i) => {
-      const net = [560, 960, 1300][Math.floor(i / 12)] / 12;
+    Object.assign(state.inventory, { wheat: 48, corn: 12, eggs: 14, meat: 4, milk: 8, flour: 24, cheese: 12, preserves: 8, ham: 6 });
+    state.ledger = Array.from({ length: 48 }, (_, i) => {
+      const net = [560, 1120, 1540, 890][Math.floor(i / 12)] / 12;
       return { day: i + 1, season: catalog.seasons[Math.floor(i / 12)], earned: net + 10, spent: 10, harvested: 12, net };
     });
-    state.lifetime.harvested = 424; state.money = 0;
-    state.money = 9480 - farmNetWorth(state, catalog);
+    state.lifetime.harvested = 724;
+    state.money = 16480 - farmNetWorth(state, catalog);
   }
   state.revision++;
 }
 
 export function createScreenshotDirector(state, effects, floating) {
   if (state.screenshot === 'cover') {
-    floating.add('IRRIGATED / 3 PLOTS', -2, 6, 96, true, 'action-label');
-    floating.add('RIPE / PUMPKIN READY', 55, 4, 82, true);
-    floating.add('EGGS READY +$18', SITES.pen.x, 12, SITES.pen.z, true);
+    floating.add('WATERED 2x2 / +50%', -36, 5, 45, true, 'action-label');
+    floating.add('RIPE / PUMPKIN & SUNFLOWER', 43, 5, 36, true);
+    floating.add('EGGS & MILK +$40', -67, 9, -5, true);
   }
-  if (state.screenshot === 'cab') floating.add('WIDE HARVEST +$360 (+42 BU)', 62, 10, 67, true, 'harvest-banner');
+  if (state.screenshot === 'cab') floating.add('FESTIVAL HARVEST +$504 (+42 BU)', 36, 26, 0, true, 'harvest-banner');
   let elapsed = 0;
   return { update(delta) {
     if (!state.screenshot) return;
@@ -77,8 +73,9 @@ export function createScreenshotDirector(state, effects, floating) {
     if (state.screenshot === 'cover') state.player.swing = .58;
     if (elapsed > .12 && ['cover', 'cab'].includes(state.screenshot)) {
       elapsed = 0;
-      if (state.screenshot === 'cover') effects.emit(-2.3, 1.8, 94.5, 2, 12);
-      else effects.emit(state.vehicle.x, 2.8, state.vehicle.z - 4, 4, 35);
+      const cell = state.cells[state.aim];
+      if (state.screenshot === 'cover') effects.emit(cell.x, .5, cell.z, 2, 12);
+      else effects.emit(state.vehicle.x, 2.8, state.vehicle.z + 4, 4, 35);
     }
   } };
 }
