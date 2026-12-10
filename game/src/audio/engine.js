@@ -113,5 +113,8 @@ export function engineTelemetry(state, catalog) {
     fuelPerMinute: spec.burn * 60 * (state.working ? 2.2 : 1.4),
     running: state.driving && state.diesel > 0,
     tracks: state.vehicleTier === 2,
+    fuelUnit: 'GAL',
+    rpmUnit: 'RPM',
+    synthesized: true,
   };
 }

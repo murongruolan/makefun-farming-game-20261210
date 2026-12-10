@@ -82,8 +82,8 @@ export function createCatalog() {
     tools: ['Hoe', 'Seeds', 'Water', 'Fertilize', 'Sickle', 'Feed'],
     modes: ['SEED', 'FERTILIZE', 'IRRIGATE', 'HARVEST'],
     seasons: ['SPRING', 'SUMMER', 'AUTUMN', 'WINTER'],
-    animalPrices: { hen: 45, pig: 110, cow: 240 },
-    goodsPrices: { eggs: 6, meat: 32, milk: 12 },
+    animalPrices: { hen: 45, pig: 110, cow: 240, sheep: 160 },
+    goodsPrices: { eggs: 6, meat: 32, milk: 12, wool: 22 },
     festivals: [
       { day: 3, name: 'Seedling Fair', good: 'turnip', premium: 1.35 },
       { day: 6, name: 'Co-op Grain Day', good: 'wheat', premium: 1.5 },

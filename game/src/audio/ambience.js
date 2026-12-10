@@ -115,5 +115,6 @@ export function musicMixForWeather(weather) {
     strings: weather === 'Rain' ? 0.65 : 1,
     chimes: weather === 'Golden Dusk' ? 1.2 : 0.8,
     tempo: weather === 'Snow' ? 0.8 : 1,
+    wind: weather === 'Overcast' ? 0.7 : 0.4,
   };
 }

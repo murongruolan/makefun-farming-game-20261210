@@ -105,6 +105,9 @@ export function openingAssetLabels(state) {
     state.acres.toFixed(1) + ' ACRES',
     state.animals.length + ' ANIMALS',
     '1.0 ACRE READY TO HARVEST',
+    'SEASONAL CONTRACT BONUSES',
+    'CROP ROTATION +25% YIELD',
+    'WINTER GREENHOUSE & DAIRY',
   ];
 }
 

@@ -13,9 +13,10 @@ export function sellGoods(state, catalog, good, requested = Infinity) {
   if (!(good in catalog.crops) && !(good in catalog.goodsPrices)) {
     return { ok: false, text: 'This item is not tradable' };
   }
-  const count = Math.min(state.inventory[good] || 0, Math.max(0, requested));
+  const available = Math.max(0, (state.inventory[good] || 0) - reservedContractStock(state, good));
+  const count = Math.min(available, Math.max(0, requested));
   const quantity = Math.floor(count);
-  if (!quantity) return { ok: false, text: 'Nothing to sell' };
+  if (!quantity) return { ok: false, text: 'Nothing to sell / accepted order stock reserved' };
   const income = quantity * marketPrice(state, catalog, good);
   state.inventory[good] -= quantity;
   credit(state, income);
@@ -96,6 +97,11 @@ export function marketQuotes(state, catalog) {
     amount: state.inventory[good],
     price: marketPrice(state, catalog, good),
     value: marketPrice(state, catalog, good) * state.inventory[good],
+    reserved: reservedContractStock(state, good),
+    sellable: Math.max(0, state.inventory[good] - reservedContractStock(state, good)),
+    unit: catalog.crops[good] ? 'BU' : 'UNITS',
+    currency: 'USD',
+    marketDay: state.day,
   }));
 }
 
@@ -120,4 +126,49 @@ export function currentSeasonMultiplier(state) {
   return [1, 1.12, 1.25, 1.4][state.season];
 }
 
+export function marketPriceOutlook(state, catalog, good, days = 3) {
+  return Array.from({ length: days }, (_, offset) => {
+    const day = state.day + offset + 1;
+    const season = Math.floor((day - 1) / 7) % 4;
+    const projected = { ...state, day, season };
+    const price = marketPrice(projected, catalog, good);
+    const current = marketPrice(state, catalog, good);
+    return {
+      day,
+      season: catalog.seasons[season],
+      price,
+      change: price - current,
+      premium: Math.round((currentSeasonMultiplier(projected) - 1) * 100),
+      crossesSeason: season !== state.season,
+    };
+  });
+}
+
+export function marketStockReservationReport(state, catalog) {
+  const rows = marketQuotes(state, catalog);
+  return {
+    grossValue: rows.reduce((sum, row) => sum + row.value, 0),
+    sellableValue: rows.reduce((sum, row) => sum + row.sellable * row.price, 0),
+    reservedValue: rows.reduce((sum, row) => sum + Math.min(row.amount, row.reserved) * row.price, 0),
+    reservedGoods: rows.filter((row) => row.reserved > 0).map((row) => ({
+      good: row.good,
+      target: row.reserved,
+      stocked: Math.min(row.amount, row.reserved),
+      shortfall: Math.max(0, row.reserved - row.amount),
+    })),
+  };
+}
+
+export function marketSaleTooltip(state, catalog, good) {
+  const row = marketQuotes(state, catalog).find((quote) => quote.good === good);
+  if (!row) return 'NOT TRADED';
+  const future = marketPriceOutlook(state, catalog, good);
+  return [
+    row.sellable + ' AVAILABLE FOR SALE',
+    row.reserved + ' RESERVED FOR CO-OP ORDERS',
+    'NEXT 3 DAYS: ' + future.map((day) => 'D' + day.day + ' $' + day.price).join(' / '),
+  ].join(' / ');
+}
+
 import { formatMoney } from '../core/catalog.js';
+import { reservedContractStock } from './seasonal-market-contracts.js';

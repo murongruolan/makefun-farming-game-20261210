@@ -31,9 +31,13 @@ const caps: DossierCaps = {
   game_path_max_bytes: 1000,
 };
 try {
+  const dossier = buildDossier(out, caps);
+  if (dossier.byteLength > Math.floor(1.38 * 1024 * 1024)) {
+    throw new Error('Delivery preflight: v2 dossier exceeds 1.38 MiB');
+  }
   writeFileSync(
     join(out, 'dossier.json'),
-    buildDossier(out, caps),
+    dossier,
   );
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
@@ -70,8 +74,8 @@ function preflightDelivery(root: string): void {
   for (const shot of manifest) {
     const path = join(root, 'screenshots', shot.name);
     const data = readFileSync(path);
-    if (data.length < 165 * 1024 || data.length > 215 * 1024) {
-      throw new Error(`Delivery preflight: screenshot size outside 165-215 KiB: ${shot.name}`);
+    if (data.length < 170 * 1024 || data.length > 215 * 1024) {
+      throw new Error(`Delivery preflight: screenshot size outside 170-215 KiB: ${shot.name}`);
     }
     if (data[0] !== 0xff || data[1] !== 0xd8) {
       throw new Error(`Delivery preflight: JPEG required: ${shot.name}`);

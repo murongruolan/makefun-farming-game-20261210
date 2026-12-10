@@ -1,5 +1,11 @@
 export function bindHudActions(host, state, catalog, services) {
   function action(name, value = '') {
+    if (plannerActionNames().includes(name)) {
+      const result = performPlannerAction(state, catalog, name, value);
+      if (result?.ok) services.audio.play('trade');
+      services.refresh();
+      return result;
+    }
     if (marketActionNames().includes(name)) {
       const result = performMarketAction(state, catalog, name, value);
       if (result?.ok) services.audio.play('trade');
@@ -57,6 +63,7 @@ export function bindHudActions(host, state, catalog, services) {
       announce(state, services.storage.save(state) ? 'Farm saved locally' : 'Storage unavailable: farm stays playable');
     }
     if (name === 'export') services.export();
+    if (name === 'diagnostics') services.exportDiagnostics();
     if (state.panel) {
       state.working = false;
       if (document.pointerLockElement) document.exitPointerLock();
@@ -97,7 +104,8 @@ export function createUtilityButtons(host) {
     <button data-action="help" title="Field notes [H]">?</button>
     <button data-action="mute" title="Toggle sound [M]">${icon('sound')}</button>
     <button data-action="save" title="Save locally">SAVE</button>
-    <button data-action="export" title="Export farm snapshot">EXPORT</button>`;
+    <button data-action="export" title="Export farm snapshot">EXPORT</button>
+    <button data-action="diagnostics" title="Export deterministic farm diagnostics">DIAG</button>`;
   return root;
 }
 
@@ -115,3 +123,4 @@ import { toggleCamera } from '../machinery/farmer-camera.js';
 import { announce } from '../core/state.js';
 import { marketActionNames, performMarketAction } from './shop.js';
 import { feedLivestock, collectLivestock } from '../simulation/livestock.js';
+import { plannerActionNames, performPlannerAction } from './contract-calendar-planner.js';

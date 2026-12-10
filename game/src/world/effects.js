@@ -2,10 +2,10 @@ export function createFieldEffects(scene) {
   const root = new THREE.Group();
   scene.add(root);
   const aim = new THREE.Group();
-  const gold = new THREE.MeshBasicMaterial({ color: 0xffd460, depthTest: false, depthWrite: false });
+  const gold = new THREE.MeshBasicMaterial({ color: 0xffc736, depthTest: false, depthWrite: false, toneMapped: false });
   for (const side of [-1, 1]) {
-    box(aim, 1.94, 0.045, 0.055, gold, 0, 0, side * 0.96);
-    box(aim, 0.055, 0.045, 1.94, gold, side * 0.96, 0, 0);
+    box(aim, 1.94, 0.065, 0.11, gold, 0, 0, side * 0.96);
+    box(aim, 0.11, 0.065, 1.94, gold, side * 0.96, 0, 0);
     for (const other of [-1, 1]) {
       box(aim, 0.08, 0.34, 0.08, gold, side * 0.96, 0.17, other * 0.96);
     }

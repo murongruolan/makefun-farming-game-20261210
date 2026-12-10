@@ -13,10 +13,11 @@ export function applyFarmTool(state, catalog, cell, tool = state.tool) {
     if (cell.crop) return fail('This row is already planted');
     if (!cell.tilled) return fail('Till the soil first');
     if (state.seeds[crop] <= 0) return fail('Buy seeds at the co-op');
-    if (!catalog.crops[crop].season.includes(state.season)) {
+    if (!canPlantInClimate(state, catalog, cell, crop)) {
       return fail('Crop is out of season');
     }
     state.seeds[crop] -= 1;
+    beginCropRotation(cell, crop);
     cell.crop = crop;
     cell.growth = 0.01;
     return success(state, 'Seed planted', cell);
@@ -31,12 +32,13 @@ export function applyFarmTool(state, catalog, cell, tool = state.tool) {
     if (state.inventory.fertilizer <= 0) return fail('Fertilizer needed');
     state.inventory.fertilizer -= 1;
     cell.fertility = 1;
+    replenishNitrogen(cell);
     return success(state, '+50% growth and yield', cell);
   }
   if (tool === 4) {
     if (!cell.crop || cell.growth < 1) return fail('Crop is not ripe yet');
     const crop = catalog.crops[cell.crop];
-    const amount = Math.round(crop.yield * (cell.fertility ? 1.5 : 1));
+    const amount = rotationYield(cell, crop.yield);
     const stored = Object.values(state.inventory).reduce((a, b) => a + b, 0);
     if (stored + amount > catalog.storage) return fail('Granary is full');
     state.inventory[cell.crop] += amount;
@@ -44,6 +46,7 @@ export function applyFarmTool(state, catalog, cell, tool = state.tool) {
     state.lifetime.harvested += amount;
     cell.harvests += 1;
     const name = cell.crop;
+    completeCropRotation(cell, name, state.day);
     cell.crop = null;
     cell.growth = 0;
     cell.fertility = 0;
@@ -69,14 +72,15 @@ export function advanceCropGrowth(state, catalog, days) {
       const inSeason = crop.season.includes(state.season);
       const water = cell.moisture > 0.05 ? 1 : 0.12;
       const fertility = cell.fertility ? 1.5 : 1;
-      const climate = inSeason ? 1 : 0.35;
+      const climate = state.season === 3 ? greenhouseGrowthFactor(state, cell) : inSeason ? 1 : 0.35;
       cell.growth = Math.min(1, cell.growth + days / crop.days * water * fertility * climate);
     }
-    cell.moisture = Math.max(0, cell.moisture - days * 0.42);
     if (before !== cropStage(cell) || wasWet !== (cell.moisture > 0.45)) {
       changed = true;
     }
   }
+  advanceSoilHydrology(state, days, 'evaporate');
+  advanceFallowRecovery(state, days);
   if (changed) state.revision += 1;
 }
 
@@ -119,3 +123,5 @@ function success(state, text, cell, extra = {}) {
 }
 
 import { cropStage } from '../core/catalog.js';
+import { beginCropRotation, completeCropRotation, rotationYield, replenishNitrogen, advanceFallowRecovery } from './soil-crop-rotation-bonus.js';
+import { canPlantInClimate, greenhouseGrowthFactor, advanceSoilHydrology } from './weather-soil-hydrology.js';

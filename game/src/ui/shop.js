@@ -32,7 +32,7 @@ function marketMarkup(state, catalog) {
       <section class="sell-section"><h3>SELL YOUR HARVEST</h3>
         ${primary.map((good) => {
           const quote = quotes.find((row) => row.good === good);
-          return `<button class="sell-good" data-action="sell" data-value="${good}">${icon(good === 'wheat' ? 'wheat' : good === 'eggs' ? 'egg' : 'produce')}<span><b>${good === 'meat' ? 'PORK / MEAT' : good.toUpperCase()}</b><small>${quote.amount} IN STORAGE / ${good === 'wheat' ? 'BU' : 'UNITS'}</small></span><strong>${formatMoney(quote.price)}<small>SELL ALL &gt;</small></strong></button>`;
+          return `<button class="sell-good" data-action="sell" data-value="${good}" title="${marketSaleTooltip(state, catalog, good)}">${icon(good === 'wheat' ? 'wheat' : good === 'eggs' ? 'egg' : 'produce')}<span><b>${good === 'meat' ? 'PORK / MEAT' : good.toUpperCase()}</b><small>${quote.amount} IN STORAGE / ${good === 'wheat' ? 'BU' : 'UNITS'}${quote.reserved ? ' / ' + quote.reserved + ' RESERVED' : ''}</small></span><strong>${formatMoney(quote.price)}<small>SELL ALL &gt;</small></strong></button>`;
         }).join('')}
         <button class="sell-all" data-action="sell-all">SELL ALL PRODUCE &gt;</button>
         <div class="other-produce">
@@ -55,6 +55,8 @@ function marketMarkup(state, catalog) {
         <button class="fertilizer-offer" data-action="supply" data-value="fertilizer">FERTILIZER / 10 BAGS <b>$30 / +50% YIELD & GROWTH</b></button>
       </section>
     </div>
+    ${contractMarketMarkup(state, catalog)}
+    <div class="care-upgrades"><button data-action="greenhouse">WINTER GREENHOUSE / ACRE 1 <b>$180</b></button><button data-action="trough">FILL FEED TROUGH / 6 RATIONS</button><button data-action="animal" data-value="sheep">WOOL SHEEP <b>$160</b></button></div>
     <section class="upgrade-strip">
       <div><span class="eyebrow">GROW BEYOND THE TWO-ROW HORIZON</span><h3><small>RUSTBELT MK-I <span>-&gt;</span></small>VANGUARD TR-9000</h3><p>RUBBER TRACKS / 8-ROW ROTATING HEADER / PANORAMIC CAB</p></div>
       <div class="upgrade-buttons">${upgradeOffers(state, catalog).filter((offer) => offer.tier > 0).map((offer) => `<button class="${offer.tier === 2 ? 'primary' : ''}" data-action="upgrade" data-value="${offer.tier}" ${offer.owned ? 'disabled' : ''}><b>${offer.short} / ${offer.width} ROW</b><span>${offer.owned ? 'OWNED' : formatMoney(offer.offerPrice)}</span></button>`).join('')}</div>
@@ -119,7 +121,8 @@ export function marketOfferSummary(state, catalog) {
 import { element, icon, closeButton } from './topbar.js';
 import { formatMoney } from '../core/catalog.js';
 import { announce } from '../core/state.js';
-import { marketQuotes, marketPremium, sellGoods, sellAllGoods, buySeeds, buySupply } from '../simulation/market.js';
+import { marketQuotes, marketPremium, sellGoods, sellAllGoods, buySeeds, buySupply, marketSaleTooltip } from '../simulation/market.js';
 import { upcomingFestival } from '../simulation/calendar.js';
 import { buyLivestock } from '../simulation/livestock.js';
 import { purchaseLand, purchaseMachine, upgradeOffers, landPrice } from '../simulation/upgrades.js';
+import { contractMarketMarkup } from './contract-calendar-planner.js';

@@ -3,7 +3,7 @@ export function createOfflineSnapshotService(state, catalog) {
   function snapshot() {
     return {
       title: 'HARVEST HORIZON 3D',
-      version: '1.0',
+      version: '2.0',
       state: savePayload(state),
       granary: granaryInventory(state, catalog),
       valuation: farmValuation(state, catalog),
@@ -11,6 +11,12 @@ export function createOfflineSnapshotService(state, catalog) {
       machine: catalog.machines[state.vehicleTier].name,
       mode: catalog.modes[state.mode],
       weather: state.weather,
+      expansion: {
+        contracts: contractLedger(state),
+        rotation: rotationReport(state),
+        hydrology: hydrologyReport(state),
+        welfare: herdWelfareReport(state),
+      },
     };
   }
   function download() {
@@ -131,3 +137,7 @@ export function farmSnapshotChecksum(state) {
 
 import { savePayload } from './storage.js';
 import { granaryInventory, farmValuation } from '../simulation/granary.js';
+import { contractLedger } from '../simulation/seasonal-market-contracts.js';
+import { rotationReport } from '../simulation/soil-crop-rotation-bonus.js';
+import { hydrologyReport } from '../simulation/weather-soil-hydrology.js';
+import { herdWelfareReport } from '../simulation/livestock-breeding-dairy.js';

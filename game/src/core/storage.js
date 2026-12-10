@@ -81,12 +81,18 @@ export function validSave(data) {
     if (cell.crop && !['wheat', 'turnip', 'corn', 'pumpkin', 'strawberry'].includes(cell.crop)) return false;
     if (!Number.isFinite(cell.growth) || cell.growth < 0 || cell.growth > 1) return false;
     if (!Number.isFinite(cell.moisture) || cell.moisture < 0 || cell.moisture > 1) return false;
+    if (!validSoilExtension(cell)) return false;
   }
   for (const animal of data.animals) {
-    if (!['hen', 'pig', 'cow'].includes(animal.kind)) return false;
+    if (!['hen', 'pig', 'cow', 'sheep'].includes(animal.kind)) return false;
     if (!Number.isFinite(animal.hunger) || animal.hunger < 0 || animal.hunger > 1) return false;
     if (!Number.isFinite(animal.progress) || animal.progress < 0 || animal.progress >= 1) return false;
+    if (!Number.isInteger(animal.ready) || animal.ready < 0) return false;
+    if (!Number.isFinite(animal.happiness) || animal.happiness < 0 || animal.happiness > 1) return false;
+    if (!Number.isFinite(animal.age) || animal.age < 0) return false;
   }
+  if (new Set(data.animals.map((animal) => animal.id)).size !== data.animals.length) return false;
+  if (!validContractExtension(data)) return false;
   return true;
 }
 
@@ -94,6 +100,9 @@ export function restoreSave(state, data) {
   if (!validSave(data)) return false;
   const seed = state.seed;
   Object.assign(state, structuredClone(data));
+  state.inventory.wool ??= 0;
+  state.contracts ??= [];
+  state.trough ??= 0;
   state.seed = seed;
   state.started = false;
   state.panel = null;
@@ -119,4 +128,40 @@ export function safeStorage() {
   } catch {
     return null;
   }
+}
+
+function validSoilExtension(cell) {
+  if (cell.nitrogen !== undefined && (!Number.isFinite(cell.nitrogen) || cell.nitrogen < 0 || cell.nitrogen > 1)) return false;
+  if (cell.rotationBonus !== undefined && ![1, 1.25].includes(cell.rotationBonus)) return false;
+  if (cell.fallowDays !== undefined && (!Number.isFinite(cell.fallowDays) || cell.fallowDays < 0)) return false;
+  if (cell.snowpack !== undefined && (!Number.isFinite(cell.snowpack) || cell.snowpack < 0 || cell.snowpack > 2)) return false;
+  if (cell.greenhouse !== undefined && typeof cell.greenhouse !== 'boolean') return false;
+  if (cell.rotationHistory !== undefined) {
+    if (!Array.isArray(cell.rotationHistory) || cell.rotationHistory.length > 4) return false;
+    for (const entry of cell.rotationHistory) {
+      if (!entry || !['wheat', 'corn', 'turnip', 'pumpkin', 'strawberry'].includes(entry.crop)) return false;
+      if (!Number.isInteger(entry.day) || entry.day < 1) return false;
+      if (![1, 1.25].includes(entry.bonus)) return false;
+    }
+  }
+  return true;
+}
+
+function validContractExtension(data) {
+  if (data.trough !== undefined && (!Number.isFinite(data.trough) || data.trough < 0 || data.trough > 24)) return false;
+  if (data.contracts === undefined) return true;
+  if (!Array.isArray(data.contracts) || data.contracts.length > 12) return false;
+  const ids = new Set();
+  for (const contract of data.contracts) {
+    if (!contract || typeof contract.id !== 'string' || ids.has(contract.id)) return false;
+    ids.add(contract.id);
+    if (!['offered', 'accepted', 'expired', 'complete'].includes(contract.status)) return false;
+    if (!['wheat', 'turnip', 'corn', 'pumpkin', 'strawberry', 'eggs', 'meat', 'milk', 'wool'].includes(contract.good)) return false;
+    if (!Number.isInteger(contract.quantity) || contract.quantity <= 0) return false;
+    if (!Number.isInteger(contract.opened) || !Number.isInteger(contract.deadline) || contract.deadline < contract.opened) return false;
+    if (!Number.isFinite(contract.unitPrice) || contract.unitPrice < 0) return false;
+    if (!Number.isFinite(contract.bonus) || contract.bonus < 0) return false;
+    if (contract.status === 'complete' && contract.receipt !== contract.quantity * contract.unitPrice + contract.bonus) return false;
+  }
+  return true;
 }

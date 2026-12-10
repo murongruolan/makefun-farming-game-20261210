@@ -25,7 +25,7 @@ export function farmValuation(state, catalog) {
   const livestock = state.animals.reduce((sum, animal) => {
     return sum + catalog.animalPrices[animal.kind] * 0.75;
   }, 0);
-  const land = landEquity(state);
+  const land = landEquity(state) + greenhouseAssetValue(state);
   const equipment = equipmentEquity(state, catalog);
   const crops = standingCropValue(state, catalog);
   const cash = state.money;
@@ -45,7 +45,7 @@ export function standingCropValue(state, catalog) {
   for (const cell of state.cells) {
     if (!cell.unlocked || !cell.crop) continue;
     const crop = catalog.crops[cell.crop];
-    const boost = cell.fertility ? 1.5 : 1;
+    const boost = (cell.fertility ? 1.5 : 1) * (cell.rotationBonus || 1);
     value += crop.yield * marketPrice(state, catalog, cell.crop) * cell.growth * boost;
   }
   return Math.round(value);
@@ -77,7 +77,7 @@ export function inventoryCategories(state, catalog) {
     },
     {
       name: 'LIVESTOCK PRODUCE',
-      items: ['eggs', 'meat', 'milk'],
+      items: ['eggs', 'meat', 'milk', 'wool'],
     },
     {
       name: 'WORKSHOP SUPPLIES',
@@ -119,3 +119,4 @@ export function inventoryUnit(catalog, good) {
 
 import { marketQuotes, marketPrice } from './market.js';
 import { landEquity, equipmentEquity } from './upgrades.js';
+import { greenhouseAssetValue } from './weather-soil-hydrology.js';

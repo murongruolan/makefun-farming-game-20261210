@@ -42,6 +42,8 @@ export function createWorldFloatingLayer(host, camera, state) {
       project(entry.node, entry.x, entry.y + entry.age * 0.5, entry.z);
       entry.node.style.opacity = Math.min(1, (entry.lifetime - entry.age) * 3);
     }
+    const occupied = [];
+    const firstOfKind = new Set();
     for (const animal of state.animals) {
       let tag = animalTags.get(animal.id);
       if (!tag) {
@@ -49,10 +51,28 @@ export function createWorldFloatingLayer(host, camera, state) {
         animalTags.set(animal.id, tag);
       }
       const position = animalWorldPosition(animal, state.totalTime);
-      const fullness = Math.round(animal.hunger * 100);
-      tag.innerHTML = `<b>${animal.kind.toUpperCase()}</b><span>${fullness}% FED / ${animal.ready} READY</span><i style="--progress:${Math.round(animal.progress * 100)}%"></i>`;
+      const herd = state.animals.filter((other) => other.kind === animal.kind);
+      const fullness = Math.round(herd.reduce((sum, other) => sum + other.hunger, 0) / herd.length * 100);
+      const ready = herd.reduce((sum, other) => sum + other.ready, 0);
+      tag.innerHTML = `<b>${herd.length > 1 ? herd.length + ' ' : ''}${animal.kind.toUpperCase()}</b><span>${fullness}% FED / ${ready} READY</span><i style="--progress:${Math.round(animal.progress * 100)}%"></i>`;
       project(tag, position.x, position.y + 0.8, position.z);
-      if (state.driving || state.screenshot === 'cab') tag.hidden = true;
+      if (state.driving || firstOfKind.has(animal.kind)) tag.hidden = true;
+      firstOfKind.add(animal.kind);
+      if (!tag.hidden) {
+        let x = parseFloat(tag.style.left);
+        let y = parseFloat(tag.style.top);
+        const width = tag.offsetWidth + 12;
+        const height = tag.offsetHeight + 8;
+        for (const other of occupied) {
+          if (Math.abs(x - other.x) < (width + other.width) / 2 && Math.abs(y - other.y) < height) {
+            x = other.x + (width + other.width) / 2;
+            if (x + width / 2 > innerWidth - 20) { x = other.x; y -= height; }
+          }
+        }
+        tag.style.left = x + 'px';
+        tag.style.top = y + 'px';
+        occupied.push({ x, y, width });
+      }
     }
     notice.textContent = state.notice;
     notice.classList.toggle('visible', state.noticeTime > 0);
@@ -80,7 +100,8 @@ export function defaultWorkHint(state, catalog) {
   }
   const cell = state.cells[state.aim];
   const target = cell ? (cell.crop ? cell.crop.toUpperCase() + ' / ' + Math.round(cell.growth * 100) + '% GROWN' : 'EMPTY SOIL') : 'AIM AT A FIELD';
-  return '[CLICK] ' + catalog.tools[state.tool].toUpperCase() + ' / ' + target + ' / [H] HELP';
+  const boost = cell?.rotationBonus === 1.25 ? ' / ROTATION +25%' : cell?.greenhouse ? ' / GREENHOUSE' : '';
+  return '[CLICK] ' + catalog.tools[state.tool].toUpperCase() + ' / ' + target + boost + ' / [H] HELP';
 }
 
 export function showHarvestPopup(floating, result) {

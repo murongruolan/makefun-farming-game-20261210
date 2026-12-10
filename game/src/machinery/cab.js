@@ -1,72 +1,11 @@
 export function createFirstPersonCab(camera, state, catalog) {
-  const root = new THREE.Group();
-  camera.add(root);
-  const ivory = material(0xe4d5af);
-  const dark = material(0x324b43);
-  const rubber = material(0x29332c);
-  box(root, 3.3, 0.13, 0.13, ivory, 0, 0.95, -1.75);
-  for (const side of [-1, 1]) {
-    const pillar = box(root, 0.105, 2.4, 0.12, ivory, side * 1.4, -0.05, -1.8);
-    pillar.rotation.z = side * 0.05;
-    box(root, 0.38, 0.22, 0.16, rubber, side * 1.23, 0.28, -1.66);
-  }
-  box(root, 3.1, 0.3, 0.65, dark, 0, -0.94, -1.52);
-  box(root, 3.3, 0.18, 0.16, ivory, 0, -0.72, -1.85);
-  for (let index = 0; index < 4; index += 1) {
-    const lamp = new THREE.Mesh(
-      new THREE.SphereGeometry(0.018, 7, 5),
-      new THREE.MeshBasicMaterial({ color: index === 3 ? 0xcda35e : 0x85b781 }),
-    );
-    lamp.position.set(0.4 + index * 0.06, -0.71, -1.15);
-    root.add(lamp);
-  }
-  const wheel = new THREE.Group();
-  wheel.position.set(-0.5, -0.43, -1.6);
-  wheel.rotation.x = -0.35;
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.038, 8, 24), rubber);
-  wheel.add(ring);
-  for (let index = 0; index < 3; index += 1) {
-    const angle = index * Math.PI * 2 / 3;
-    beamBetween(wheel, [0, 0, 0], [Math.sin(angle) * 0.3, Math.cos(angle) * 0.3, 0], 0.035, 0x586553);
-  }
-  box(wheel, 0.13, 0.13, 0.07, 0xc9b878);
-  root.add(wheel);
-  const screenCanvas = document.createElement('canvas');
-  screenCanvas.width = 512;
-  screenCanvas.height = 192;
-  const texture = new THREE.CanvasTexture(screenCanvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.24), new THREE.MeshBasicMaterial({ map: texture }));
-  screen.position.set(0, -0.52, -1.7);
-  root.add(screen);
-  const context = screenCanvas.getContext('2d');
-  let previous = '';
-  function update() {
-    root.visible = state.driving && state.firstPerson;
-    wheel.rotation.z = -state.vehicle.steering * 0.65;
-    const spec = catalog.machines[state.vehicleTier];
-    const text = Math.floor(state.diesel) + '|' + Math.floor(machineSpeedMph(state)) + '|' + state.mode;
-    if (text === previous) return;
-    previous = text;
-    context.fillStyle = '#163f37';
-    context.fillRect(0, 0, 512, 192);
-    context.strokeStyle = '#8eab73';
-    context.lineWidth = 4;
-    context.strokeRect(3, 3, 506, 186);
-    context.fillStyle = '#f8de8f';
-    context.font = 'bold 30px monospace';
-    context.fillText('DIESEL ' + state.diesel.toFixed(1) + ' GAL', 20, 43);
-    context.fillStyle = '#e5efd5';
-    context.font = '27px monospace';
-    context.fillText(machineSpeedMph(state).toFixed(1) + ' MPH / ' + spec.width + ' ROWS', 20, 87);
-    context.fillText(catalog.modes[state.mode], 20, 128);
-    context.fillStyle = '#527b5d';
-    context.fillRect(20, 151, 470, 18);
-    context.fillStyle = '#e8c46a';
-    context.fillRect(20, 151, 470 * state.diesel / spec.tank, 18);
-    texture.needsUpdate = true;
-  }
-  return { root, wheel, screen, update };
+  const renderer = createPanoramicCabFrameGauges(camera, state, catalog);
+  return {
+    ...renderer,
+    readings: () => cabInstrumentReadings(state, catalog),
+    safety: () => cabSafetyState(state),
+    warnings: () => cabWarningMessages(state, catalog),
+  };
 }
 
 export function cabEyePosition(state) {
@@ -122,6 +61,60 @@ export function cabSafetyState(state) {
   };
 }
 
-import * as THREE from '../../vendor/three.module.min.js';
-import { box, material, beamBetween } from '../world/sky.js';
+export function cabWarningMessages(state, catalog) {
+  const telemetry = cabTelemetry(state, catalog);
+  const messages = [];
+  if (telemetry.fuel <= 0) messages.push('ENGINE STOPPED / REFUEL');
+  else if (telemetry.fuelFraction < 0.15) messages.push('LOW DIESEL / VISIT CO-OP');
+  if (state.working && state.mode === 0 && state.seeds[state.selectedCrop] <= 0) messages.push('SEED HOPPER EMPTY');
+  if (state.working && state.mode === 1 && state.inventory.fertilizer <= 0) messages.push('SPREADER EMPTY');
+  if (state.panel && state.working) messages.push('PARK IMPLEMENT BEFORE TRADING');
+  return messages;
+}
+
+export function cabViewDescription(state) {
+  return {
+    height: cabEyePosition(state).y,
+    active: state.driving && state.firstPerson,
+    steeringOffset: 'LOW LEFT',
+    instrumentPosition: 'RIGHT / INDEPENDENT',
+    sightline: 'PANORAMIC GLASS',
+    headerVisible: state.mode === 3,
+  };
+}
+
+export function cabFuelRange(state, catalog) {
+  const spec = catalog.machines[state.vehicleTier];
+  const burn = spec.burn * (state.working ? 2.2 : 1);
+  return {
+    gallons: state.diesel,
+    capacity: spec.tank,
+    estimatedSeconds: state.diesel / burn,
+    refillCost: Math.ceil((spec.tank - state.diesel) * catalog.dieselPrice),
+  };
+}
+
+export function cabInstrumentUnits() {
+  return {
+    diesel: 'GAL',
+    speed: 'MPH',
+    coverage: 'ROWS',
+    cargo: 'BU',
+    load: '%',
+  };
+}
+
+export function cabOperationChecklist(state, catalog) {
+  const safety = cabSafetyState(state);
+  return {
+    fuelReady: safety.fueled,
+    view: safety.view,
+    width: catalog.machines[state.vehicleTier].width,
+    warnings: cabWarningMessages(state, catalog),
+    range: cabFuelRange(state, catalog),
+    units: cabInstrumentUnits(),
+  };
+}
+
+import { createPanoramicCabFrameGauges } from './first-person-cab-frame-gauges.js';
 import { machineSpeedMph } from './physics.js';

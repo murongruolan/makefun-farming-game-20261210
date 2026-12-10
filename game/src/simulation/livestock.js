@@ -19,64 +19,15 @@ export function feedLivestock(state, animalId = null) {
 }
 
 export function advanceLivestock(state, days) {
-  for (const animal of state.animals) {
-    const healthy = animal.hunger > 0.15;
-    const pace = animal.kind === 'pig' ? 0.5 : 1;
-    if (healthy) {
-      animal.progress += days * pace * animal.happiness;
-      while (animal.progress >= 1) {
-        animal.progress -= 1;
-        animal.ready += animal.kind === 'hen' ? 2 : 1;
-      }
-    }
-    animal.hunger = Math.max(0, animal.hunger - days * 0.3);
-    animal.age += days;
-    if (!healthy) {
-      animal.happiness = Math.max(0.25, animal.happiness - days * 0.08);
-    }
-  }
+  advanceDairyHerd(state, days);
 }
 
 export function collectLivestock(state) {
-  let eggs = 0;
-  let meat = 0;
-  let milk = 0;
-  for (const animal of state.animals) {
-    if (animal.kind === 'hen') eggs += animal.ready;
-    if (animal.kind === 'pig') meat += animal.ready;
-    if (animal.kind === 'cow') milk += animal.ready;
-    animal.ready = 0;
-  }
-  state.inventory.eggs += eggs;
-  state.inventory.meat += meat;
-  state.inventory.milk += milk;
-  state.revision += 1;
-  return {
-    ok: eggs + meat + milk > 0,
-    eggs,
-    meat,
-    milk,
-    text: eggs + ' eggs / ' + meat + ' pork / ' + milk + ' milk collected',
-  };
+  return collectDairyProduce(state);
 }
 
 export function resetDailyFeeding(state) {
-  const births = [];
-  if ((state.day - 1) % 7 === 0 && state.animals.length < 12) {
-    for (const kind of ['pig', 'cow']) {
-      const parents = state.animals.filter((animal) => {
-        return animal.kind === kind && animal.age >= 7 && animal.hunger > 0.6;
-      });
-      if (parents.length >= 2 && state.animals.length + births.length < 12) {
-        const baby = createAnimal(kind, state.animals.length + births.length);
-        baby.x += 1.5;
-        baby.z += 1;
-        baby.progress = 0;
-        births.push(baby);
-      }
-    }
-  }
-  state.animals.push(...births);
+  const births = breedHealthyHerd(state);
   for (const animal of state.animals) {
     animal.fedToday = false;
   }
@@ -104,7 +55,7 @@ export function buyLivestock(state, catalog, kind) {
 }
 
 export function livestockSummary(state) {
-  return ['hen', 'pig', 'cow'].map((kind) => {
+  return ['hen', 'pig', 'cow', 'sheep'].map((kind) => {
     const herd = state.animals.filter((animal) => animal.kind === kind);
     const hunger = herd.reduce((sum, animal) => sum + animal.hunger, 0);
     return {
@@ -118,3 +69,52 @@ export function livestockSummary(state) {
 }
 
 import { createAnimal } from './initialize.js';
+import { advanceDairyHerd, collectDairyProduce, breedHealthyHerd, dairySpecies, happinessMultiplier } from './livestock-breeding-dairy.js';
+
+export function livestockCareReport(state) {
+  return state.animals.map((animal) => {
+    const spec = dairySpecies(animal.kind);
+    return {
+      id: animal.id,
+      kind: animal.kind,
+      good: spec.good,
+      feedNeeded: !animal.fedToday,
+      thirsty: animal.hunger < 0.3,
+      multiplier: happinessMultiplier(animal),
+      dailyOutput: spec.pace * spec.batch * happinessMultiplier(animal),
+      daysUntilReady: (1 - animal.progress) / (spec.pace * happinessMultiplier(animal)),
+    };
+  });
+}
+
+export function feedReserveDays(state) {
+  if (!state.animals.length) return 7;
+  return (state.inventory.feed + (state.trough || 0)) / state.animals.length;
+}
+
+export function livestockCarePriority(state) {
+  const report = livestockCareReport(state);
+  return report.sort((a, b) => Number(b.thirsty) - Number(a.thirsty) || Number(b.feedNeeded) - Number(a.feedNeeded) || a.id - b.id);
+}
+
+export function livestockReadyTotals(state) {
+  return state.animals.reduce((totals, animal) => {
+    const good = dairySpecies(animal.kind).good;
+    totals[good] += animal.ready;
+    return totals;
+  }, { eggs: 0, meat: 0, milk: 0, wool: 0 });
+}
+
+export function livestockFeedBudget(state, days = 7) {
+  const required = Math.ceil(state.animals.length * days);
+  const stocked = state.inventory.feed + (state.trough || 0);
+  return {
+    days,
+    required,
+    stocked,
+    shortfall: Math.max(0, required - stocked),
+    reserveDays: feedReserveDays(state),
+    ready: livestockReadyTotals(state),
+    urgent: livestockCarePriority(state).filter((animal) => animal.thirsty).length,
+  };
+}

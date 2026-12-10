@@ -9,26 +9,13 @@ export function forecastWeather(day, seed = 1210, season = 0) {
 }
 
 export function updateWeather(state, days = 0) {
-  const raining = state.weather === 'Rain' || state.weather === 'Snow';
-  if (!raining) return false;
-  let changed = false;
-  for (const cell of state.cells) {
-    if (!cell.unlocked) continue;
-    const before = cell.moisture;
-    cell.moisture = Math.min(1, cell.moisture + Math.max(0.1, days * 4));
-    if (before <= 0.45 && cell.moisture > 0.45) changed = true;
-  }
-  if (changed) state.revision += 1;
-  return changed;
+  const revision = state.revision;
+  advanceSoilHydrology(state, days, 'rain');
+  return state.revision !== revision;
 }
 
 export function beginDayWeather(state) {
   state.weather = forecastWeather(state.day, state.seed, state.season);
-  if (state.weather === 'Rain') {
-    for (const cell of state.cells) {
-      if (cell.unlocked) cell.moisture = 1;
-    }
-  }
   state.revision += 1;
   return state.weather;
 }
@@ -118,5 +105,18 @@ export function weatherPlanningAdvice(state) {
 }
 
 export function isFreeIrrigation(weather) {
-  return weather === 'Rain' || weather === 'Snow';
+  return weather === 'Rain';
 }
+
+export function dailyWeatherBudget(state) {
+  const forecast = weatherForecast(state, 3);
+  const wet = forecast.filter((day) => day.weather === 'Rain');
+  return {
+    freeIrrigationDays: wet.length,
+    nextRain: wet[0]?.day || null,
+    winterCoverRecommended: state.season === 3,
+    snowStoredUntilThaw: state.weather === 'Snow',
+  };
+}
+
+import { advanceSoilHydrology } from './weather-soil-hydrology.js';

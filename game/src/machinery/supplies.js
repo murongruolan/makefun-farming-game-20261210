@@ -111,7 +111,11 @@ export function refuelEstimate(state, catalog, requested = 25) {
 
 export function cargoStatus(state) {
   const capacity = cargoCapacity(state);
-  return { amount: state.vehicle.cargo, capacity, fraction: state.vehicle.cargo / capacity };
+  return {
+    amount: state.vehicle.cargo,
+    capacity,
+    fraction: state.vehicle.cargo / capacity,
+  };
 }
 
 import * as THREE from '../../vendor/three.module.min.js';

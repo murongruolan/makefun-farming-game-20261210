@@ -22,6 +22,25 @@ export function createCropGeometryLibrary(scene, state) {
   batch('berry', new THREE.IcosahedronGeometry(1, 0), 0xd84540);
   batch('turnip', new THREE.SphereGeometry(1, 7, 5), 0xead3cd);
   batch('nutrient', new THREE.OctahedronGeometry(0.045), 0xffda70);
+  const windUniforms = [];
+  for (const key of ['stem', 'goldStem']) {
+    const mesh = batches.get(key);
+    mesh.material.onBeforeCompile = (shader) => {
+      const uniform = { value: 0 };
+      shader.uniforms.farmWindTime = uniform;
+      windUniforms.push(uniform);
+      shader.vertexShader = 'uniform float farmWindTime;\n' + shader.vertexShader;
+      shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `
+        #include <begin_vertex>
+        #ifdef USE_INSTANCING
+          float phase = instanceMatrix[3].x * 0.4 + instanceMatrix[3].z * 0.21;
+          float bend = sin(farmWindTime * 1.9 + phase) * 0.055;
+          transformed.x += bend * pow(position.y + 0.5, 2.0);
+        #endif
+      `);
+    };
+    mesh.material.customProgramCacheKey = () => 'farm-wind-v2';
+  }
   function put(name, x, y, z, sx, sy, sz, angle = 0, tilt = 0) {
     const mesh = batches.get(name);
     if (mesh.count >= capacities) return;
@@ -111,6 +130,7 @@ export function createCropGeometryLibrary(scene, state) {
     },
     update(time) {
       root.rotation.z = Math.sin(time * 1.5) * 0.0006;
+      windUniforms.forEach((uniform) => { uniform.value = time; });
     },
   };
 }

@@ -103,7 +103,9 @@ export function fieldContextDetails(state, catalog) {
     water: Math.round(cell.moisture * 100),
     boosted: cell.fertility > 0,
     reachable: canReachField(state, cell),
-    projectedYield: crop ? Math.round(crop.yield * (cell.fertility ? 1.5 : 1)) : 0,
+    projectedYield: crop ? Math.round(crop.yield * (cell.fertility ? 1.5 : 1) * (cell.rotationBonus || 1)) : 0,
+    rotationBonus: cell.rotationBonus || 1,
+    greenhouse: Boolean(cell.greenhouse),
   };
 }
 

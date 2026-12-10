@@ -3,7 +3,7 @@ export function configureScreenshotStage(state, catalog, query) {
   if (!['cover', 'cab', 'market', 'ledger'].includes(name)) return false;
   state.screenshot = name;
   state.started = true;
-  state.speed = 0;
+  state.speed = 1;
   state.totalTime = 7.25;
   state.player.x = 9;
   state.player.z = 18.8;
@@ -12,6 +12,14 @@ export function configureScreenshotStage(state, catalog, query) {
   state.aim = 138;
   state.minute = 510;
   if (name === 'cover') {
+    state.money = 245;
+    state.inventory.wheat = 18;
+    state.inventory.eggs = 2;
+    state.inventory.meat = 1;
+    state.cells.filter((cell) => cell.acre === 2 && cell.row >= 7).forEach((cell) => {
+      applyFarmTool(state, catalog, cell, 4);
+    });
+    state.inventory.wheat = 18;
     state.vehicle.x = 29;
     state.vehicle.z = -1;
     state.vehicle.yaw = -0.65;
@@ -73,13 +81,21 @@ function configureLedger(state, catalog) {
   state.inventory.corn = 12;
   state.inventory.eggs = 14;
   state.inventory.meat = 4;
+  state.inventory.milk = 8;
+  state.animals = ['hen', 'hen', 'hen', 'hen', 'pig', 'pig', 'pig', 'cow', 'cow'].map((kind, id) => {
+    const animal = createAnimal(kind, id);
+    animal.age = 17;
+    animal.hunger = 0.95;
+    animal.happiness = 0.95;
+    return animal;
+  });
   for (const cell of state.cells) {
     cell.unlocked = cell.acre < 6;
     if (cell.acre === 1 || cell.acre >= 3) {
       cell.crop = null;
       cell.growth = 0;
     }
-    if (cell.acre === 2 && cell.row < 5) {
+    if (cell.acre === 2 && (cell.row < 5 || cell.row === 5 && cell.col < 3)) {
       cell.crop = null;
       cell.growth = 0;
     }
@@ -100,7 +116,7 @@ export function createScreenshotDirector(host, state, catalog, effects, floating
   if (state.screenshot === 'cab') {
     root.innerHTML = `<span>8 ROWS / TERRA-CRAWLER / CAB VIEW</span><strong>VANGUARD TR-9000 / WIDE HARVEST</strong>`;
     const profit = element('div', 'stage-profit', host);
-    profit.innerHTML = `<strong>+$${state.stageHarvestValue}</strong><span>HARVEST VALUE / +30 BU</span>`;
+    profit.innerHTML = `<strong>+$${state.stageHarvestValue} <small>(+30 BU)</small></strong><span>GOLDEN GRAIN / HARVEST VALUE</span>`;
   }
   let elapsed = 0;
   return {
@@ -130,3 +146,4 @@ export function screenshotNames() {
 import { element } from './topbar.js';
 import { applyFarmTool } from '../simulation/crops.js';
 import { farmValuation } from '../simulation/granary.js';
+import { createAnimal } from '../simulation/initialize.js';

@@ -22,7 +22,9 @@ export function createLivestockModels(scene, state) {
     nestEggs.push(egg);
   }
   const trough = box(root, 3, 0.4, 0.8, 0x776644, -30, 0.2, -1.5);
-  box(root, 2.7, 0.05, 0.55, 0xdcb669, -30, 0.45, -1.5);
+  const troughFeed = box(root, 2.7, 0.05, 0.55, 0xdcb669, -30, 0.45, -1.5);
+  const waterTrough = box(root, 2.1, 0.32, 0.9, 0x90866b, -32, 0.16, -5.8);
+  const waterSurface = box(root, 1.85, 0.03, 0.7, 0x82bac1, -32, 0.34, -5.8);
   const models = new Map();
   function sync() {
     for (const animal of state.animals) {
@@ -34,17 +36,20 @@ export function createLivestockModels(scene, state) {
   }
   function update(time) {
     sync();
+    troughFeed.scale.y = 0.3 + Math.min(1, (state.trough || 0) / 12) * 3;
+    troughFeed.visible = (state.trough || 0) > 0 || state.animals.some((animal) => animal.fedToday);
+    waterSurface.position.y = 0.34 + Math.sin(time * 1.2) * 0.008;
     const readyEggs = state.animals.filter((animal) => animal.kind === 'hen').reduce((sum, animal) => sum + animal.ready, 0);
     nestEggs.forEach((egg, index) => {
       egg.visible = index < readyEggs;
     });
     for (const animal of state.animals) {
       const model = models.get(animal.id);
-      const phase = time * 0.7 + animal.id * 1.8;
-      model.position.set(animal.x + Math.sin(phase) * 0.65, 0.03, animal.z + Math.cos(phase * 0.8) * 0.5);
-      model.rotation.y = Math.cos(phase) * 0.4 + 0.5;
+      const position = pasturePosition(animal, time);
+      model.position.set(position.x, 0.03, position.z);
+      model.rotation.y = position.yaw;
       const head = model.userData.head;
-      if (head) head.rotation.x = Math.sin(time * 2 + animal.id) * 0.12;
+      if (head) head.rotation.x = (position.grazing ? 0.35 : 0) + Math.sin(time * 2 + animal.id) * 0.12;
       const legs = model.userData.legs;
       legs.forEach((leg, index) => {
         leg.rotation.x = Math.sin(time * 4 + index * Math.PI) * 0.1;
@@ -52,14 +57,18 @@ export function createLivestockModels(scene, state) {
     }
   }
   sync();
-  return { root, trough, models, sync, update };
+  return {
+    root, trough, waterTrough, models, sync, update,
+    diagnostics: () => livestockVisualAudit(state, models),
+  };
 }
 
 export function createBlockAnimal(kind) {
   const group = new THREE.Group();
   const hen = kind === 'hen';
   const cow = kind === 'cow';
-  const color = hen ? 0xf8e8c1 : cow ? 0xf5e6c9 : 0xeaa39b;
+  const sheep = kind === 'sheep';
+  const color = hen ? 0xf8e8c1 : cow || sheep ? 0xf5e6c9 : 0xeaa39b;
   const scale = hen ? 0.55 : cow ? 1.65 : 1;
   box(group, 1.15, 0.85, 1.75, color, 0, 0.96, 0);
   const head = new THREE.Group();
@@ -86,6 +95,14 @@ export function createBlockAnimal(kind) {
       cylinder(head, 0.07, 0.4, 0xc5b38f, side * 0.4, 0.58, 0);
     }
   }
+  if (sheep) {
+    box(head, 0.78, 0.62, 0.74, 0x6c6455, 0, -0.06, 0.08);
+    for (let fleece = 0; fleece < 9; fleece += 1) {
+      const tuft = new THREE.Mesh(new THREE.IcosahedronGeometry(0.43, 1), material(0xf5eddb));
+      tuft.position.set((fleece % 3 - 1) * 0.4, 1.25, (Math.floor(fleece / 3) - 1) * 0.55);
+      group.add(tuft);
+    }
+  }
   const legs = [];
   for (const x of [-0.38, 0.38]) {
     for (const z of [-0.57, 0.57]) {
@@ -102,17 +119,35 @@ export function createBlockAnimal(kind) {
 }
 
 export function animalWorldPosition(animal, time) {
-  const phase = time * 0.7 + animal.id * 1.8;
-  return {
-    x: animal.x + Math.sin(phase) * 0.65,
-    y: animal.kind === 'hen' ? 1.4 : 2.2,
-    z: animal.z + Math.cos(phase * 0.8) * 0.5,
-  };
+  return pasturePosition(animal, time);
 }
 
 export function livestockModelScale(kind) {
   return kind === 'hen' ? 0.55 : kind === 'cow' ? 1.65 : 1;
 }
 
+export function livestockVisualAudit(state, models) {
+  const rows = state.animals.map((animal) => {
+    const position = pasturePosition(animal, state.totalTime);
+    return {
+      id: animal.id,
+      kind: animal.kind,
+      modeled: models.has(animal.id),
+      grazing: position.grazing,
+      x: position.x,
+      z: position.z,
+      healthy: animal.hunger > 0.15,
+      ready: animal.ready,
+    };
+  });
+  return {
+    animals: rows,
+    modelCount: models.size,
+    allModeled: rows.every((animal) => animal.modeled),
+    trough: state.trough || 0,
+  };
+}
+
 import * as THREE from '../../vendor/three.module.min.js';
 import { box, cylinder, label, material } from './sky.js';
+import { pasturePosition } from '../simulation/livestock-breeding-dairy.js';

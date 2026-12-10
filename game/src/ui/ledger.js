@@ -37,7 +37,7 @@ function ledgerMarkup(state, catalog) {
       </section>
       <section class="year-ledger"><div class="ledger-heading"><b>FOUR-SEASON RETURNS</b><span>NET PROFIT</span></div>
         ${ledger.map((season, index) => `<div class="season-return ${index === state.season ? 'current' : ''}"><span>${season.season}<small>${season.days} DAYS RECORDED</small></span><div class="profit-bar"><i style="width:${Math.min(100, 8 + Math.max(0, season.net) / 15)}%"></i></div><b>${formatMoney(season.net)}</b></div>`).join('')}
-        <div class="livestock-ledger">${livestockSummary(state).filter((herd) => herd.count).map((herd) => `<span>${herd.count} ${herd.kind.toUpperCase()}<small>${percent(herd.fullness)} FED / ${herd.ready} READY</small></span>`).join('')}</div>
+        <div class="livestock-ledger">${dairyIncomeProjection(state, catalog).filter((herd) => herd.count).map((herd) => `<span><b>${herd.count} ${herd.title}</b><small>${herd.good.toUpperCase()} / ${formatMoney(herd.value)} PER DAY</small></span>`).join('')}</div>
       </section>
     </div>
     <footer class="ledger-footer"><span>${seasonalFieldNote(state)}</span><button data-action="collect">COLLECT ANIMAL PRODUCE</button><button class="primary" data-action="close">BACK TO THE FIELDS &gt;</button></footer>`;
@@ -117,3 +117,4 @@ import { formatMoney } from '../core/catalog.js';
 import { granaryInventory, farmValuation, seasonLedger } from '../simulation/granary.js';
 import { livestockSummary } from '../simulation/livestock.js';
 import { seasonalFieldNote } from '../world/seasons.js';
+import { dairyIncomeProjection } from '../simulation/livestock-breeding-dairy.js';
