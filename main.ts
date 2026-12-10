@@ -15,7 +15,11 @@ const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 preflightDelivery(here);
 mkdirSync(out, { recursive: true });
-cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
+// Ignore empty legacy folders so a worktree build matches a clean Git checkout.
+cpSync(join(here, 'game'), join(out, 'game'), {
+  recursive: true,
+  filter: path => !lstatSync(path).isDirectory() || readdirSync(path).length > 0,
+});
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 
@@ -53,8 +57,8 @@ try {
 
 function preflightDelivery(root: string): void {
   const sourceBytes = countSourceBytes(join(root, 'game'));
-  if (sourceBytes > 150000) {
-    throw new Error(`Delivery preflight: readable non-vendor source ${sourceBytes} exceeds 150000 bytes`);
+  if (sourceBytes > 148000) {
+    throw new Error(`Delivery preflight: readable non-vendor source ${sourceBytes} exceeds 148000 bytes`);
   }
   const required = [
     'game/index.html',
