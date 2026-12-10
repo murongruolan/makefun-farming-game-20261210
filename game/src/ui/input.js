@@ -58,7 +58,8 @@ export function createUnifiedInput(canvas, state, dispatch) {
     if (!state.started || state.panel) return;
     const locked = document.pointerLockElement === canvas;
     if (locked || pointer.right) {
-      state.player.yaw -= event.movementX * 0.003;
+      // Heading uses (sin(yaw), -cos(yaw)): positive yaw looks right.
+      state.player.yaw += event.movementX * 0.003;
       state.player.pitch = Math.max(-1.25, Math.min(0.75, state.player.pitch - event.movementY * 0.003));
     }
   }

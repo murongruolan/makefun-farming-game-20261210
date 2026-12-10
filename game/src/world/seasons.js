@@ -66,6 +66,8 @@ export function createSeasonalScenery(scene, world, terrain, state) {
     foliage.color.setHex(palette.leaves);
     world.scene.background.setHex(palette.sky);
     world.scene.fog.color.setHex(palette.fog);
+    world.sky.material.uniforms.zenith.value.setHex(palette.sky);
+    world.sky.material.uniforms.horizon.value.setHex(palette.fog);
     world.sun.color.setHex(palette.sun);
     world.sun.intensity = palette.intensity;
     world.sun.userData.intensity = palette.intensity;

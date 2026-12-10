@@ -49,7 +49,7 @@ export function createPanoramicCabFrameGauges(camera, state, catalog) {
   let signature = '';
   function update() {
     root.visible = state.driving && state.firstPerson;
-    wheel.rotation.z = -state.vehicle.steering * 0.6;
+    wheel.rotation.z = state.vehicle.steering * 0.6;
     const readings = panoramicGaugeReadings(state, catalog);
     const next = JSON.stringify(readings);
     if (next === signature) return;

@@ -8,8 +8,8 @@ export function createSunnyWorld(canvas) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.02;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xb7dce4);
-  scene.fog = new THREE.Fog(0xdde5bd, 85, 175);
+  scene.background = new THREE.Color(0x318bda);
+  scene.fog = new THREE.Fog(0x8dbfe8, 85, 175);
   const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.08, 240);
   camera.position.set(43, 37, 49);
   camera.lookAt(-2, 0, 0);
@@ -40,13 +40,51 @@ export function createSunnyWorld(canvas) {
     clouds.add(cloud);
   }
   scene.add(clouds);
+  const sky = createPastoralSkyDome(scene);
   function resize() {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
   }
   addEventListener('resize', resize);
-  return { renderer, scene, camera, sun, ambient, clouds, resize };
+  return { renderer, scene, camera, sun, ambient, clouds, sky, resize };
+}
+
+export function createPastoralSkyDome(scene) {
+  const shader = new THREE.ShaderMaterial({
+    uniforms: {
+      zenith: { value: new THREE.Color(0x318bda) },
+      horizon: { value: new THREE.Color(0x8dbfe8) },
+    },
+    vertexShader: `
+      varying vec3 skyDirection;
+      void main() {
+        skyDirection = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 zenith;
+      uniform vec3 horizon;
+      varying vec3 skyDirection;
+      void main() {
+        float elevation = max(normalize(skyDirection).y, 0.0);
+        float blend = smoothstep(0.0, 0.65, elevation);
+        gl_FragColor = vec4(mix(horizon, zenith, blend), 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    toneMapped: false,
+  });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(210, 32, 16), shader);
+  dome.name = 'Seasonal blue sky / soft atmospheric horizon';
+  dome.frustumCulled = false;
+  dome.renderOrder = -1000;
+  scene.add(dome);
+  return dome;
 }
 
 export function material(color, extra = {}) {
@@ -104,6 +142,7 @@ export function beamBetween(parent, start, end, width, color) {
 }
 
 export function updateSky(world, delta, state) {
+  world.sky.position.copy(world.camera.position);
   world.clouds.position.x = Math.sin(state.totalTime * 0.012) * 5;
   const daylight = state.minute > 1140 ? 0.75 : 1;
   world.sun.intensity = world.sun.userData.intensity * daylight || 3.1;

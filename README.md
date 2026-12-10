@@ -140,4 +140,17 @@ calling the original `buildDossier`, whose byte serialization is unchanged.
   reports. The telemetry service validates resources, orders and animal state
   and exports a deterministic gameplay fingerprint for replay comparison.
 
-This v2.0 delivery is local only: no push and no competition submission.
+## Version 2.1 / Clear skies and precise steering
+
+- Mouse drag and pointer lock follow natural left/right camera movement in both
+  walking views. A/D steer left/right when driving forward, with physical reverse
+  steering preserved. The machine nose, work area and wheel follow the same turn.
+  Heading is measured clockwise from the negative Z axis.
+- A procedural sky dome blends clear blue zeniths into soft atmospheric horizons.
+  Spring, summer, autumn, winter, rain and dusk share synchronized sky/fog colors.
+- Center-bottom hints and utility controls sit farther left, keeping a clean gap
+  beside both the walking field kit and the machinery console.
+- Real Chrome regression tests verify camera directions, steering, sky colors,
+  HUD spacing, button focus release and the existing farming/economic flows.
+
+This v2.1 delivery is local only: no push and no competition submission.

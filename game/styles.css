@@ -1,6 +1,6 @@
 :root { color-scheme: dark; --pine:#173c32; --deep:#102e27; --gold:#ebc77e; --cream:#fff0cb; --muted:#bdd0b5; font:13px/1.4 Arial,Helvetica,sans-serif; color:var(--cream); }
 * { box-sizing:border-box; }
-body { margin:0; overflow:hidden; background:#b7dce4; }
+body { margin:0; overflow:hidden; background:#318bda; }
 button { font:inherit; color:inherit; border:1px solid #c2aa6a55; background:#244c3f; cursor:pointer; transition:background .18s,color .18s,transform .18s,box-shadow .18s; }
 button:hover { background:#456b4b; color:#fff5d7; box-shadow:0 2px 10px #112d2344; }
 button:active { transform:translateY(1px); }
@@ -173,8 +173,8 @@ kbd { font:10px/1 Arial,sans-serif; letter-spacing:0; }
 @media (prefers-reduced-motion:reduce) { * { transition-duration:.01ms !important; } }
 *::-webkit-scrollbar { width:7px; } *::-webkit-scrollbar-track { background:#163c32; } *::-webkit-scrollbar-thumb { background:#9a9965; border-radius:3px; }
 .acre-calendar,.toolbar { bottom:44px; }
-.utility-buttons { bottom:46px; }
-.context-prompt { bottom:88px; }
+.utility-buttons { bottom:46px; left:calc(50% - 36px); }
+.context-prompt { bottom:88px; left:calc(50% - 36px); max-width:340px; }
 .feature-telemetry { position:absolute; left:0; right:0; bottom:0; height:28px; background:#102f28f5; border-top:1px solid #c1a15b; display:flex; align-items:center; justify-content:center; gap:15px; padding:0 18px; color:#f4e4ba; }
 .feature-summary { font-size:9px; font-weight:700; letter-spacing:.3px; white-space:nowrap; }
 .fleet-badge { display:flex; align-items:center; gap:6px; padding:3px 6px; font-size:8px; border-color:#d2b56a66; white-space:nowrap; }

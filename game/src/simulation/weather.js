@@ -39,32 +39,32 @@ export function weatherPalette(state) {
     {
       grass: 0x8faf54,
       leaves: 0x67964b,
-      sky: 0xb7dce4,
-      fog: 0xdde5bd,
+      sky: 0x318bda,
+      fog: 0x8dbfe8,
       sun: 0xffdda1,
       intensity: 3.1,
     },
     {
       grass: 0x96ab4d,
       leaves: 0x538043,
-      sky: 0x9fd0df,
-      fog: 0xe5dfb7,
+      sky: 0x277dcd,
+      fog: 0x86b9e4,
       sun: 0xffd080,
       intensity: 3.4,
     },
     {
       grass: 0xab9c4b,
       leaves: 0xcc7138,
-      sky: 0xcbd9d5,
-      fog: 0xf0d6ad,
+      sky: 0x3774b0,
+      fog: 0x9cb8d4,
       sun: 0xffc17c,
       intensity: 3.0,
     },
     {
       grass: 0xd8dfcf,
       leaves: 0xb2bba1,
-      sky: 0xc6d9e2,
-      fog: 0xdde5e4,
+      sky: 0x739fcb,
+      fog: 0xbcd7e9,
       sun: 0xe6edff,
       intensity: 2.4,
     },
@@ -72,11 +72,13 @@ export function weatherPalette(state) {
   const palette = { ...palettes[state.season] };
   if (state.weather === 'Rain' || state.weather === 'Overcast') {
     palette.intensity *= 0.65;
-    palette.sky = 0xa7bbc1;
+    palette.sky = 0x758f9e;
+    palette.fog = 0xacbec6;
   }
   if (state.weather === 'Golden Dusk') {
     palette.sun = 0xffaa66;
-    palette.fog = 0xe6c394;
+    palette.sky = 0x376f9f;
+    palette.fog = 0xabc5dc;
   }
   return palette;
 }

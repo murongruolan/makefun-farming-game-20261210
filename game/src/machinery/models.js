@@ -22,7 +22,7 @@ export function createMachineFleet(scene, state, catalog) {
     showroom.userData.spreader.visible = false;
     showroom.userData.boom.visible = false;
     root.position.set(state.vehicle.x, 0.06, state.vehicle.z);
-    root.rotation.y = state.vehicle.yaw;
+    root.rotation.y = -state.vehicle.yaw;
     const parts = model.userData;
     const cabView = state.driving && state.firstPerson;
     model.children.forEach((part) => {

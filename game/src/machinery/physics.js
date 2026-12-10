@@ -13,7 +13,7 @@ export function advanceVehicle(state, catalog, controls, delta) {
   vehicle.steering = damp(vehicle.steering, steer, 6, delta);
   const direction = vehicle.velocity < -0.2 ? -1 : 1;
   const turnRate = Math.min(1, Math.abs(vehicle.velocity) / 2) * 0.8;
-  vehicle.yaw += vehicle.steering * turnRate * direction * delta;
+  vehicle.yaw -= vehicle.steering * turnRate * direction * delta;
   const nextX = vehicle.x + Math.sin(vehicle.yaw) * vehicle.velocity * delta;
   const nextZ = vehicle.z - Math.cos(vehicle.yaw) * vehicle.velocity * delta;
   const collision = collisionAt(nextX, nextZ, 2);
