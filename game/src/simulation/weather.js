@@ -1,0 +1,122 @@
+export function forecastWeather(day, seed = 1210, season = 0) {
+  let hash = Math.imul(day + seed, 1597334677);
+  hash = (hash ^ hash >>> 16) >>> 0;
+  const chance = hash % 100;
+  if (chance < 23) return season === 3 ? 'Snow' : 'Rain';
+  if (chance < 40) return 'Overcast';
+  if (chance > 87) return 'Golden Dusk';
+  return 'Sunny';
+}
+
+export function updateWeather(state, days = 0) {
+  const raining = state.weather === 'Rain' || state.weather === 'Snow';
+  if (!raining) return false;
+  let changed = false;
+  for (const cell of state.cells) {
+    if (!cell.unlocked) continue;
+    const before = cell.moisture;
+    cell.moisture = Math.min(1, cell.moisture + Math.max(0.1, days * 4));
+    if (before <= 0.45 && cell.moisture > 0.45) changed = true;
+  }
+  if (changed) state.revision += 1;
+  return changed;
+}
+
+export function beginDayWeather(state) {
+  state.weather = forecastWeather(state.day, state.seed, state.season);
+  if (state.weather === 'Rain') {
+    for (const cell of state.cells) {
+      if (cell.unlocked) cell.moisture = 1;
+    }
+  }
+  state.revision += 1;
+  return state.weather;
+}
+
+export function weatherForecast(state, count = 3) {
+  const days = [];
+  for (let offset = 1; offset <= count; offset += 1) {
+    const day = state.day + offset;
+    const season = Math.floor((day - 1) / 7) % 4;
+    days.push({
+      day,
+      label: ['TOMORROW', '+2 DAYS', '+3 DAYS'][offset - 1] || '+' + offset,
+      weather: forecastWeather(day, state.seed, season),
+    });
+  }
+  return days;
+}
+
+export function weatherPalette(state) {
+  const palettes = [
+    {
+      grass: 0x8faf54,
+      leaves: 0x67964b,
+      sky: 0xb7dce4,
+      fog: 0xdde5bd,
+      sun: 0xffdda1,
+      intensity: 3.1,
+    },
+    {
+      grass: 0x96ab4d,
+      leaves: 0x538043,
+      sky: 0x9fd0df,
+      fog: 0xe5dfb7,
+      sun: 0xffd080,
+      intensity: 3.4,
+    },
+    {
+      grass: 0xab9c4b,
+      leaves: 0xcc7138,
+      sky: 0xcbd9d5,
+      fog: 0xf0d6ad,
+      sun: 0xffc17c,
+      intensity: 3.0,
+    },
+    {
+      grass: 0xd8dfcf,
+      leaves: 0xb2bba1,
+      sky: 0xc6d9e2,
+      fog: 0xdde5e4,
+      sun: 0xe6edff,
+      intensity: 2.4,
+    },
+  ];
+  const palette = { ...palettes[state.season] };
+  if (state.weather === 'Rain' || state.weather === 'Overcast') {
+    palette.intensity *= 0.65;
+    palette.sky = 0xa7bbc1;
+  }
+  if (state.weather === 'Golden Dusk') {
+    palette.sun = 0xffaa66;
+    palette.fog = 0xe6c394;
+  }
+  return palette;
+}
+
+export function rainSavings(state, catalog) {
+  const count = state.cells.filter((cell) => cell.unlocked && cell.crop).length;
+  return {
+    cells: count,
+    laborSaved: count * 0.6,
+    dieselSaved: count / 8 * catalog.machines[state.vehicleTier].burn,
+  };
+}
+
+export function weatherPlanningAdvice(state) {
+  const tomorrow = forecastWeather(state.day + 1, state.seed, state.season);
+  if (tomorrow === 'Rain') {
+    return { action: 'SAVE FUEL', detail: 'Rain will irrigate your owned fields tomorrow.' };
+  }
+  if (state.season === 3) {
+    return { action: 'MAINTAIN LIVESTOCK', detail: 'Keep a seven-day feed reserve for winter.' };
+  }
+  if (state.weather === 'Sunny') {
+    return { action: 'CHECK SOIL', detail: 'Water young crops before the next overnight step.' };
+  }
+  return { action: 'PLAN A HARVEST', detail: 'Watch the co-op calendar for premium crop days.' };
+}
+
+export function isFreeIrrigation(weather) {
+  return weather === 'Rain' || weather === 'Snow';
+}

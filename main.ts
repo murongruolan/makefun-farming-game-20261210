@@ -1,19 +1,10 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
-//
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+// HARVEST HORIZON 3D: deterministic offline delivery entrypoint.
+// The static game uses the repository's vendored Three.js and procedural assets.
+// Preflight validates delivery inputs without changing buildDossier or its bytes.
+// MAKEFUN_OUTPUT_DIR selects the local output directory instead of /output.
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
+import { closeSync, lstatSync, openSync, readdirSync, readSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
@@ -22,6 +13,7 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+preflightDelivery(here);
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
@@ -49,6 +41,45 @@ try {
   // grader keeps a run's output from you, so a local run (above) is where you read this before you submit.
   console.error(refusalReport(out, 'game', caps, err));
   process.exitCode = 1;
+}
+
+function preflightDelivery(root: string): void {
+  const required = [
+    'game/index.html',
+    'game/styles.css',
+    'game/src/main.js',
+    'game/vendor/three.module.min.js',
+  ];
+  for (const relative of required) {
+    const path = join(root, relative);
+    if (!existsSync(path) || !lstatSync(path).isFile()) {
+      throw new Error(`Delivery preflight: missing ${relative}`);
+    }
+  }
+  const index = readFileSync(join(root, 'game/index.html'), 'utf8');
+  if (!index.includes('./src/main.js')) {
+    throw new Error('Delivery preflight: module entry is not linked');
+  }
+  if (/https?:\/\//.test(index.replace(/data:image[^\"]+/g, ''))) {
+    throw new Error('Delivery preflight: external page dependency');
+  }
+  const manifest = JSON.parse(readFileSync(join(root, 'shots.json'), 'utf8'));
+  if (!Array.isArray(manifest) || manifest.length !== 4) {
+    throw new Error('Delivery preflight: exactly four screenshot scenes required');
+  }
+  for (const shot of manifest) {
+    const path = join(root, 'screenshots', shot.name);
+    const data = readFileSync(path);
+    if (data.length < 165 * 1024 || data.length > 215 * 1024) {
+      throw new Error(`Delivery preflight: screenshot size outside 165-215 KiB: ${shot.name}`);
+    }
+    if (data[0] !== 0xff || data[1] !== 0xd8) {
+      throw new Error(`Delivery preflight: JPEG required: ${shot.name}`);
+    }
+    if (!/^\?shot=(cover|cab|market|ledger)&seed=1210$/.test(shot.query)) {
+      throw new Error(`Delivery preflight: unexpected scene query: ${shot.name}`);
+    }
+  }
 }
 
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----

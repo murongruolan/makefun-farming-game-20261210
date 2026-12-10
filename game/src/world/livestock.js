@@ -1,0 +1,118 @@
+export function createLivestockModels(scene, state) {
+  const root = new THREE.Group();
+  scene.add(root);
+  const coop = new THREE.Group();
+  coop.position.set(-25.5, 0, -9.1);
+  root.add(coop);
+  box(coop, 4.2, 2.3, 2.3, 0xcfab6b, 0, 1.15, 0);
+  const roof = box(coop, 4.8, 0.3, 2.9, 0x8d4635, 0, 2.5, 0);
+  roof.rotation.z = -0.12;
+  box(coop, 0.7, 1.2, 0.1, 0x514c37, 0.9, 0.6, 1.2);
+  label(coop, 'EGGS & PORK', 0, 1.9, 1.3, 3.8);
+  const nests = new THREE.Group();
+  nests.position.set(-23.3, 0.3, -7.4);
+  root.add(nests);
+  box(nests, 1.1, 0.16, 0.85, 0xc5aa62);
+  const nestEggs = [];
+  for (let index = 0; index < 3; index += 1) {
+    const egg = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), material(0xffefce));
+    egg.scale.y = 1.35;
+    egg.position.set((index - 1) * 0.22, 0.16, index % 2 * 0.2);
+    nests.add(egg);
+    nestEggs.push(egg);
+  }
+  const trough = box(root, 3, 0.4, 0.8, 0x776644, -30, 0.2, -1.5);
+  box(root, 2.7, 0.05, 0.55, 0xdcb669, -30, 0.45, -1.5);
+  const models = new Map();
+  function sync() {
+    for (const animal of state.animals) {
+      if (models.has(animal.id)) continue;
+      const model = createBlockAnimal(animal.kind);
+      root.add(model);
+      models.set(animal.id, model);
+    }
+  }
+  function update(time) {
+    sync();
+    const readyEggs = state.animals.filter((animal) => animal.kind === 'hen').reduce((sum, animal) => sum + animal.ready, 0);
+    nestEggs.forEach((egg, index) => {
+      egg.visible = index < readyEggs;
+    });
+    for (const animal of state.animals) {
+      const model = models.get(animal.id);
+      const phase = time * 0.7 + animal.id * 1.8;
+      model.position.set(animal.x + Math.sin(phase) * 0.65, 0.03, animal.z + Math.cos(phase * 0.8) * 0.5);
+      model.rotation.y = Math.cos(phase) * 0.4 + 0.5;
+      const head = model.userData.head;
+      if (head) head.rotation.x = Math.sin(time * 2 + animal.id) * 0.12;
+      const legs = model.userData.legs;
+      legs.forEach((leg, index) => {
+        leg.rotation.x = Math.sin(time * 4 + index * Math.PI) * 0.1;
+      });
+    }
+  }
+  sync();
+  return { root, trough, models, sync, update };
+}
+
+export function createBlockAnimal(kind) {
+  const group = new THREE.Group();
+  const hen = kind === 'hen';
+  const cow = kind === 'cow';
+  const color = hen ? 0xf8e8c1 : cow ? 0xf5e6c9 : 0xeaa39b;
+  const scale = hen ? 0.55 : cow ? 1.65 : 1;
+  box(group, 1.15, 0.85, 1.75, color, 0, 0.96, 0);
+  const head = new THREE.Group();
+  head.position.set(0, 1.15, 1.02);
+  group.add(head);
+  box(head, 0.85, 0.8, 0.7, color);
+  box(head, 0.55, 0.35, 0.22, hen ? 0xd9a349 : 0xd68b83, 0, -0.12, 0.45);
+  for (const side of [-1, 1]) {
+    box(head, 0.1, 0.13, 0.1, 0x302d2a, side * 0.3, 0.12, 0.36);
+    if (!hen) {
+      const ear = box(head, 0.24, 0.32, 0.17, color, side * 0.34, 0.47, 0);
+      ear.rotation.z = side * 0.3;
+    }
+  }
+  if (hen) {
+    box(head, 0.15, 0.3, 0.4, 0xbf4c3e, 0, 0.5, 0.04);
+    box(group, 0.2, 0.65, 0.65, 0xf9f1d6, 0, 1.2, -0.9).rotation.x = 0.4;
+    box(group, 1.3, 0.35, 0.8, 0xe9d5a3, 0, 1, 0);
+  }
+  if (cow) {
+    box(group, 0.6, 0.6, 0.72, 0x594b40, 0.36, 1.1, -0.2);
+    box(group, 0.65, 0.5, 0.5, 0x594b40, -0.28, 1.1, -0.65);
+    for (const side of [-1, 1]) {
+      cylinder(head, 0.07, 0.4, 0xc5b38f, side * 0.4, 0.58, 0);
+    }
+  }
+  const legs = [];
+  for (const x of [-0.38, 0.38]) {
+    for (const z of [-0.57, 0.57]) {
+      if (hen && z < 0) continue;
+      const leg = box(group, hen ? 0.12 : 0.22, 0.55, 0.23, hen ? 0xcd9c42 : color, x, 0.35, z);
+      legs.push(leg);
+    }
+  }
+  const tail = box(group, 0.14, 0.18, 0.5, color, 0, 1.1, -1.05);
+  tail.rotation.x = -0.4;
+  group.scale.setScalar(scale);
+  group.userData = { head, legs };
+  return group;
+}
+
+export function animalWorldPosition(animal, time) {
+  const phase = time * 0.7 + animal.id * 1.8;
+  return {
+    x: animal.x + Math.sin(phase) * 0.65,
+    y: animal.kind === 'hen' ? 1.4 : 2.2,
+    z: animal.z + Math.cos(phase * 0.8) * 0.5,
+  };
+}
+
+export function livestockModelScale(kind) {
+  return kind === 'hen' ? 0.55 : kind === 'cow' ? 1.65 : 1;
+}
+
+import * as THREE from '../../vendor/three.module.min.js';
+import { box, cylinder, label, material } from './sky.js';
