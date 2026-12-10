@@ -1,137 +1,58 @@
+import { acreCenter } from './catalog.js';
+
 export function createGameState(seed = 1210) {
-  return {
-    version: 1,
-    seasonDays: 12,
-    mapOpen: false,
-    seed: seed >>> 0,
-    randomState: seed >>> 0,
-    started: false,
-    money: 100,
-    diesel: 25,
-    acres: 3,
-    day: 1,
-    minute: 510,
-    speed: 1,
-    season: 0,
-    weather: 'Sunny',
-    clockElapsed: 0,
-    tool: 4,
-    selectedCrop: 'wheat',
-    vehicleTier: 0,
-    driving: false,
-    firstPerson: false,
-    mode: 3,
-    working: false,
-    vehicle: {
-      x: 21,
-      z: 22,
-      yaw: Math.PI,
-      velocity: 0,
-      steering: 0,
-      cargo: 0,
-    },
-    player: {
-      x: 11,
-      z: 19,
-      yaw: 0,
-      pitch: -0.6,
-      swing: 0,
-      stride: 0,
-    },
-    inventory: {
-      wheat: 0,
-      turnip: 0,
-      corn: 0,
-      pumpkin: 0,
-      strawberry: 0,
-      eggs: 0,
-      meat: 0,
-      milk: 0,
-      wool: 0,
-      feed: 12,
-      fertilizer: 18,
-    },
-    seeds: {
-      wheat: 36,
-      turnip: 12,
-      corn: 12,
-      pumpkin: 6,
-      strawberry: 6,
-    },
-    cells: [],
-    animals: [],
-    events: [],
-    ledger: [],
-    contracts: [],
-    trough: 0,
-    daily: { earned: 0, spent: 0, harvested: 0 },
-    lifetime: { earned: 0, spent: 0, harvested: 0 },
-    panel: null,
-    summary: null,
-    revision: 1,
-    aim: -1,
-    notice: '',
-    noticeTime: 0,
-    tutorialStep: 0,
-    totalTime: 0,
-    screenshot: '',
-    autosaveAt: 0,
+  const state = {
+    version: 4, seasonDays: 12, seed: seed >>> 0, randomState: seed >>> 0,
+    started: false, money: 100, diesel: 25, acres: 3, day: 1, minute: 510,
+    speed: 1, season: 0, weather: 'Sunny', tool: 4,
+    selectedCrop: 'wheat', vehicleTier: 0, driving: false, firstPerson: false,
+    mode: 3, working: false, mapOpen: false, locked: false, lockNotice: 0,
+    vehicle: { x: 42, z: 39, yaw: Math.PI, velocity: 0, steering: 0, cargo: 0 },
+    player: { x: 20, z: 39, yaw: 0, pitch: -.35, orbitPitch: .62, swing: 0, stride: 0 },
+    inventory: { wheat: 0, turnip: 0, corn: 0, pumpkin: 0, strawberry: 0, eggs: 0, meat: 0, milk: 0, wool: 0, feed: 12, fertilizer: 18 },
+    seeds: { wheat: 36, turnip: 12, corn: 12, pumpkin: 6, strawberry: 6 },
+    cells: [], animals: [], ledger: [], contracts: [], trough: 0,
+    daily: { earned: 0, spent: 0, harvested: 0 }, lifetime: { earned: 0, spent: 0, harvested: 0 },
+    panel: null, summary: null, revision: 1, aim: -1, aimObject: null,
+    notice: '', noticeTime: 0, totalTime: 0, screenshot: '', autosaveAt: 0,
   };
+  for (let acre = 0; acre < 9; acre++) {
+    const center = acreCenter(acre);
+    for (let row = 0; row < 8; row++) for (let col = 0; col < 6; col++) {
+      const crop = acre === 0 ? (row < 4 ? null : 'wheat') : acre === 1 ? 'corn' : acre === 2 ? 'wheat' : null;
+      state.cells.push({ id: state.cells.length, acre, row, col,
+        x: center.x + (col - 2.5) * 3.8, z: center.z + (row - 3.5) * 3.8,
+        unlocked: acre < 3, tilled: true, crop, growth: acre === 2 ? 1 : acre === 1 ? .68 : crop ? .16 : 0,
+        moisture: .65, fertility: 0, harvests: 0, nitrogen: .7, lastCrop: null,
+        fallow: 0, rotationBonus: 1, greenhouse: false,
+      });
+    }
+  }
+  state.animals = [makeAnimal('pig', 0), makeAnimal('hen', 1)];
+  return state;
 }
 
-export function randomUnit(state) {
-  let value = state.randomState >>> 0;
-  value ^= value << 13;
-  value ^= value >>> 17;
-  value ^= value << 5;
-  state.randomState = value >>> 0;
-  return state.randomState / 4294967296;
+export function makeAnimal(type, id) {
+  return { id, type, x: -53 + id % 4 * 3.2, z: -4 - Math.floor(id / 4) * 4,
+    hunger: .72, happiness: .7, progress: 0, ready: 0, bredDay: -20, fed: false };
 }
 
 export function announce(state, text) {
   state.notice = text;
   state.noticeTime = 4;
-  state.events.push({ text, time: state.totalTime });
-  if (state.events.length > 20) {
-    state.events.shift();
-  }
 }
 
-export function markChanged(state) {
-  state.revision += 1;
-}
-
-export function resourceSummary(state) {
-  const inventory = Object.entries(state.inventory).map(([name, quantity]) => ({
-    name,
-    quantity,
-  }));
-  return {
-    money: state.money,
-    diesel: state.diesel,
-    acres: state.acres,
-    animals: state.animals.length,
-    inventory,
-    plantedCells: state.cells.filter((cell) => cell.unlocked && cell.crop).length,
-    ripeCells: state.cells.filter((cell) => cell.unlocked && cell.growth >= 1 && cell.crop).length,
-  };
+export function randomUnit(state) {
+  let value = state.randomState >>> 0;
+  value ^= value << 13; value ^= value >>> 17; value ^= value << 5;
+  state.randomState = value >>> 0;
+  return state.randomState / 4294967296;
 }
 
 export function assertState(state) {
-  const values = [state.money, state.diesel, state.acres, state.minute];
-  if (!values.every(Number.isFinite)) {
-    throw new Error('Non-finite farm state');
-  }
-  if (state.money < 0 || state.diesel < 0) {
-    throw new Error('Negative resources');
-  }
-  if (state.acres < 3 || state.acres > 9) {
-    throw new Error('Invalid acreage');
-  }
-  for (const count of Object.values(state.inventory)) {
-    if (!Number.isFinite(count) || count < 0) {
-      throw new Error('Invalid inventory');
-    }
-  }
+  if (![state.money, state.diesel, state.minute, state.day, state.player.pitch].every(Number.isFinite)) throw Error('Non-finite farm state');
+  if (state.money < 0 || state.diesel < 0 || state.acres < 3 || state.acres > 9) throw Error('Invalid resources');
+  if (Object.values(state.inventory).some(n => !Number.isFinite(n) || n < 0)) throw Error('Invalid inventory');
+  if (state.cells.length !== 432 || state.cells.filter(c => c.unlocked).length !== state.acres * 48) throw Error('Invalid fields');
   return true;
 }

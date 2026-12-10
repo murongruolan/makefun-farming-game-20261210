@@ -1,130 +1,48 @@
-export function createCoopMarket(host, state, catalog) {
-  const root = element('section', 'market-panel modal glass', host);
-  root.setAttribute('role', 'dialog');
-  root.setAttribute('aria-modal', 'true');
-  root.setAttribute('aria-label', 'Country co-op trading and upgrades');
-  let signature = '';
-  function update() {
-    const visible = state.panel === 'shop';
-    root.classList.toggle('is-open', visible);
-    root.inert = !visible;
-    root.setAttribute('aria-hidden', String(!visible));
-    if (!visible) return;
-    const next = state.revision + '|' + state.day + '|' + state.season;
-    if (next === signature) return;
-    signature = next;
-    root.innerHTML = marketMarkup(state, catalog);
-  }
-  return { root, update };
-}
-
-function marketMarkup(state, catalog) {
-  const quotes = marketQuotes(state, catalog);
-  const premium = marketPremium(state);
-  const festival = upcomingFestival(state, catalog);
-  const primary = ['wheat', 'eggs', 'meat'];
-  return `
-    ${closeButton()}
-    <div class="eyebrow">HORIZON VALLEY / COUNTRY CO-OP</div>
-    <h2>Country Co-op</h2>
-    ${almanacTabs('shop')}
-    <div class="market-subtitle"><span>${catalog.seasons[state.season]} MARKET / <b>+${premium}% SEASON PREMIUM</b></span><strong>${formatMoney(state.money)} AVAILABLE</strong></div>
-    <div class="trade-columns">
-      <section class="sell-section"><h3>SELL YOUR HARVEST</h3>
-        ${primary.map((good) => {
-          const quote = quotes.find((row) => row.good === good);
-          return `<button class="sell-good" data-action="sell" data-value="${good}" title="${marketSaleTooltip(state, catalog, good)}">${icon(good === 'wheat' ? 'wheat' : good === 'eggs' ? 'egg' : 'produce')}<span><b>${good === 'meat' ? 'PORK / MEAT' : good.toUpperCase()}</b><small>${quote.amount} IN STORAGE / ${good === 'wheat' ? 'BU' : 'UNITS'}${quote.reserved ? ' / ' + quote.reserved + ' RESERVED' : ''}</small></span><strong>${formatMoney(quote.price)}<small>SELL ALL &gt;</small></strong></button>`;
-        }).join('')}
-        <button class="sell-all" data-action="sell-all">SELL ALL PRODUCE &gt;</button>
-        <div class="other-produce">
-          ${quotes.filter((row) => !primary.includes(row.good)).map((row) => {
-            return `<button data-action="sell" data-value="${row.good}">${row.good.toUpperCase()} / ${row.amount}<b>${formatMoney(row.price)}</b></button>`;
-          }).join('')}
-        </div>
-        <p class="market-note">NEXT: ${festival.name.toUpperCase()} / ${festival.label}</p>
-      </section>
-      <section class="buy-section"><h3>INVEST IN TOMORROW</h3>
-        <div class="supply-grid">
-          ${offer('supply', 'DIESEL / 10 GAL', '$30', 'diesel', 'fuel')}
-          ${offer('animal', 'LAYING HEN', '$45', 'hen', 'egg')}
-          ${offer('animal', 'PIG', '$110', 'pig', 'produce')}
-          ${offer('animal', 'DAIRY COW', '$240', 'cow', 'barn')}
-          ${offer('supply', 'FEED / 10', '$20', 'feed', 'bucket')}
-          ${offer('land', '+1.0 ACRE DEED', formatMoney(landPrice(state, catalog)), '', 'land')}
-        </div>
-        <div class="seed-orders">${Object.entries(catalog.crops).map(([key, crop]) => `<button data-action="seeds" data-value="${key}">${crop.name.toUpperCase()}<small>12 SEEDS / ${formatMoney(crop.seed * 12)}</small></button>`).join('')}</div>
-        <button class="fertilizer-offer" data-action="supply" data-value="fertilizer">FERTILIZER / 10 BAGS <b>$30 / +50% YIELD & GROWTH</b></button>
-      </section>
-    </div>
-    ${contractMarketMarkup(state, catalog)}
-    <div class="care-upgrades"><button data-action="greenhouse">WINTER GREENHOUSE / ACRE 1 <b>$180</b></button><button data-action="trough">FILL FEED TROUGH / 6 RATIONS</button><button data-action="animal" data-value="sheep">WOOL SHEEP <b>$160</b></button></div>
-    <section class="upgrade-strip">
-      <div><span class="eyebrow">RUSTBELT MK-I -&gt; TRACKED HARVEST</span><h3>VANGUARD TR-9000</h3><p>8-ROW HEADER / PANORAMIC CAB</p></div>
-      <div class="upgrade-buttons">${upgradeOffers(state, catalog).filter((offer) => offer.tier > 0).map((offer) => `<button class="${offer.tier === 2 ? 'primary' : ''}" data-action="upgrade" data-value="${offer.tier}" ${offer.owned ? 'disabled' : ''}><b>${offer.short} / ${offer.width} ROW</b><span>${offer.owned ? 'OWNED' : formatMoney(offer.offerPrice)}</span></button>`).join('')}</div>
-    </section>`;
-}
-
-function offer(action, title, price, value, symbol) {
-  return `<button class="supply-offer" data-action="${action}" data-value="${value}">${icon(symbol)}<span>${title}<b>${price}</b></span></button>`;
-}
-
-export function performMarketAction(state, catalog, action, value) {
-  let result;
-  if (action === 'sell') result = sellGoods(state, catalog, value);
-  if (action === 'sell-all') result = sellAllGoods(state, catalog);
-  if (action === 'seeds') result = buySeeds(state, catalog, value);
-  if (action === 'supply') result = buySupply(state, catalog, value);
-  if (action === 'animal') result = buyLivestock(state, catalog, value);
-  if (action === 'land') result = purchaseLand(state, catalog);
-  if (action === 'upgrade') result = purchaseMachine(state, catalog, Number(value));
-  if (result) announce(state, result.text);
-  return result;
-}
-
-export function marketActionNames() {
-  return ['sell', 'sell-all', 'seeds', 'supply', 'animal', 'land', 'upgrade'];
-}
-
-export function marketPriceLabel(state, catalog, good) {
-  const quote = marketQuotes(state, catalog).find((item) => item.good === good);
-  return quote ? formatMoney(quote.price) + ' / UNIT' : 'NOT TRADED';
-}
-
-export function marketAffordable(state, price) {
-  return Number.isFinite(price) && state.money >= price;
-}
-
-export function marketHeadline(state, catalog) {
-  return catalog.seasons[state.season] + ' CO-OP / ' + marketPremium(state) + '% PREMIUM';
-}
-
-export function marketTip(state) {
-  if (state.inventory.wheat > 0) return 'Sell stored wheat to fund a wider machine';
-  if (state.diesel < 5) return 'Restock diesel before the next field pass';
-  if (state.acres < 6) return 'More acres mean more harvests per season';
-  return 'Save for premium days or diversify into livestock';
-}
-
-export function marketOfferSummary(state, catalog) {
-  const quotes = marketQuotes(state, catalog);
-  const saleValue = quotes.reduce((sum, quote) => sum + quote.value, 0);
-  const nextMachine = upgradeOffers(state, catalog).find((offer) => !offer.owned);
-  return {
-    cash: state.money,
-    saleValue,
-    buyingPower: state.money + saleValue,
-    nextMachine: nextMachine?.name || 'ALL MACHINES OWNED',
-    nextMachineCost: nextMachine?.offerPrice || 0,
-    nextAcre: state.acres < 9 ? landPrice(state, catalog) : null,
-  };
-}
-
-import { element, icon, closeButton } from './topbar.js';
+import { createView, button, panelHeader, panelTabs } from './dom.js';
+import { marketPrice } from '../simulation/market.js';
 import { formatMoney } from '../core/catalog.js';
-import { announce } from '../core/state.js';
-import { marketQuotes, marketPremium, sellGoods, sellAllGoods, buySeeds, buySupply, marketSaleTooltip } from '../simulation/market.js';
-import { upcomingFestival } from '../simulation/calendar.js';
-import { buyLivestock } from '../simulation/livestock.js';
-import { purchaseLand, purchaseMachine, upgradeOffers, landPrice } from '../simulation/upgrades.js';
-import { contractMarketMarkup } from './contract-calendar-planner.js';
-import { almanacTabs } from './almanac.js';
+
+export function createCoopMarket(host, state, catalog) {
+  return createView(host, 'modal shop', () => {
+    const orders = state.contracts.filter(c => ['open', 'accepted'].includes(c.status));
+    const goods = Object.keys(catalog.crops).concat(['eggs', 'meat', 'milk', 'wool']);
+    const trade = goods.map(key => `<div class="trade-row">
+      <span>${key.toUpperCase()}<small>${state.inventory[key]} IN STOCK</small></span>
+      ${button('sell', '$' + marketPrice(state, catalog, key) + ' / SELL', key)}</div>`).join('');
+    const seeds = Object.entries(catalog.crops).map(([key, crop]) =>
+      button('buy', crop.name + ' x12<br><b>$' + crop.seed * 12 + '</b>', 'seed:' + key + ':12')).join('');
+    const animals = Object.entries(catalog.animalPrices).map(([key, price]) =>
+      button('upgrade', key.toUpperCase() + ' / $' + price, 'animal:' + key)).join('');
+    return `${panelHeader('Country Co-op', 'SEEDS / PRODUCE / MACHINES / ' + formatMoney(state.money))}
+      ${panelTabs('shop')}
+      <div class="shop-scroll"><div class="shop-columns">
+        <section><h3>SEASONAL BUYBACK</h3>${trade}
+          <h3>LIMITED CO-OP ORDERS</h3>${orders.map(contractCard).join('')}
+        </section>
+        <section><h3>SEEDS &amp; DAILY SUPPLIES</h3>
+          <div class="purchase-grid">${seeds}
+            ${button('buy', 'DIESEL 20 GAL<br><b>$60</b>', 'supply:diesel:20')}
+            ${button('buy', 'FEED x12 / $24', 'supply:feed:12')}
+            ${button('buy', 'FERTILIZER x12 / $36', 'supply:fertilizer:12')}
+          </div><h3>EXPAND THE HOMESTEAD</h3>
+          <div class="purchase-grid">${animals}
+            ${button('upgrade', 'ACRE / $' + (300 + (state.acres - 3) * 100), 'land:0', false, state.acres === 9)}
+            ${button('upgrade', 'NURSERY / $180', 'greenhouse:0')}
+            ${button('upgrade', 'S-450 / $550', 'machine:1', false, state.vehicleTier >= 1)}
+            ${button('upgrade', 'TR-9000 / $1,500', 'machine:2', false, state.vehicleTier === 2)}
+          </div><h3>BARN CARE</h3>
+          <div class="purchase-grid">${button('trough', 'FILL FEED TROUGH')}${button('collect', 'COLLECT PRODUCE')}
+            ${['hen', 'pig', 'cow', 'sheep'].map(k => button('breed', 'BREED ' + k.toUpperCase(), k)).join('')}
+          </div>
+        </section>
+      </div></div>`;
+  }, () => state.panel === 'shop');
+}
+
+function contractCard(contract) {
+  const open = contract.status === 'open';
+  return `<article class="contract"><b>${contract.quantity} ${contract.good.toUpperCase()} / $${contract.reward}</b>
+    <span>DUE DAY ${contract.deadline} / ${contract.status.toUpperCase()}</span>
+    ${button('contract', open ? 'ACCEPT' : 'DELIVER', (open ? 'accept:' : 'deliver:') + contract.id)}
+    ${!open ? button('contract', 'CANCEL', 'cancel:' + contract.id) : ''}</article>`;
+}

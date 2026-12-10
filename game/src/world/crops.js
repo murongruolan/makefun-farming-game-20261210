@@ -1,8 +1,13 @@
+import * as THREE from '../../vendor/three.module.min.js';
+import { material } from './sky.js';
+import { cropStage } from '../core/catalog.js';
+
 export function createCropGeometryLibrary(scene, state) {
   const root = new THREE.Group();
   scene.add(root);
   const batches = new Map();
   const dummy = new THREE.Object3D();
+  let activeCell;
   const capacities = 12000;
   function batch(name, geometry, color) {
     const mesh = new THREE.InstancedMesh(geometry, material(color), capacities);
@@ -46,8 +51,8 @@ export function createCropGeometryLibrary(scene, state) {
   function put(name, x, y, z, sx, sy, sz, angle = 0, tilt = 0) {
     const mesh = batches.get(name);
     if (mesh.count >= capacities) return;
-    dummy.position.set(x, y, z);
-    dummy.scale.set(sx, sy, sz);
+    dummy.position.set(activeCell.x + (x - activeCell.x) * 1.85, y * 1.2, activeCell.z + (z - activeCell.z) * 1.85);
+    dummy.scale.set(sx * 1.5, sy * 1.2, sz * 1.5);
     dummy.rotation.set(tilt, angle, 0);
     dummy.updateMatrix();
     mesh.setMatrixAt(mesh.count++, dummy.matrix);
@@ -119,6 +124,7 @@ export function createCropGeometryLibrary(scene, state) {
     batches.forEach((mesh) => { mesh.count = 0; });
     for (const cell of state.cells) {
       if (!cell.unlocked || !cell.crop) continue;
+      activeCell = cell;
       const stage = cropStage(cell);
       if (cell.crop === 'wheat') buildWheat(cell, stage);
       else if (cell.crop === 'corn') buildCorn(cell, stage);
@@ -135,29 +141,9 @@ export function createCropGeometryLibrary(scene, state) {
   return {
     root,
     sync,
-    diagnostics() {
-      return [...batches.entries()].map(([name, mesh]) => ({
-        part: name,
-        instances: mesh.count,
-        capacity: capacities,
-      }));
-    },
     update(time) {
       root.rotation.z = Math.sin(time * 1.5) * 0.0006;
       windUniforms.forEach((uniform) => { uniform.value = time; });
     },
   };
 }
-
-export function cropVisualStageName(stage) {
-  return [
-    'TILLED SOIL RIDGES',
-    'FRESH GREEN SHOOTS',
-    'FLOWERING LEAVES AND EARS',
-    'GOLDEN GRAIN OR RIPE FRUIT',
-  ][stage] || 'EMPTY SOIL';
-}
-
-import * as THREE from '../../vendor/three.module.min.js';
-import { material } from './sky.js';
-import { cropStage } from '../core/catalog.js';

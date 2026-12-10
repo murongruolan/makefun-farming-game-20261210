@@ -1,3 +1,6 @@
+import * as THREE from '../../vendor/three.module.min.js';
+import { box, cylinder, material, beamBetween } from '../world/sky.js';
+
 export function createFirstPersonTools(camera, state) {
   const root = new THREE.Group();
   root.name = 'First Person Block Hands and Tool';
@@ -13,7 +16,7 @@ export function createFirstPersonTools(camera, state) {
     box(hands, 0.12, 0.045, 0.1, cuff, side * 0.1, -0.29, -0.88);
   }
   const tools = [];
-  for (let tool = 0; tool < 6; tool += 1) {
+  for (let tool = 0; tool < 7; tool += 1) {
     const model = buildHandTool(tool);
     model.scale.setScalar(0.55);
     model.position.set(0.05, -0.24, -0.9);
@@ -40,6 +43,12 @@ export function buildHandTool(index) {
   const wood = material(0x9e723f);
   const steel = material(0xb3c4bd, { metalness: 0.5, roughness: 0.4 });
   const brass = material(0xb6a057, { metalness: 0.55, roughness: 0.4 });
+  if (index === 6) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.12, .035, 5, 14), brass);
+    group.add(ring);
+    box(group, .05, .3, .05, brass, 0, -.22, 0);
+    box(group, .12, .05, .05, brass, .04, -.3, 0);
+  }
   if ([0, 3, 4].includes(index)) {
     cylinder(group, 0.025, 0.9, wood, 0, 0.25, 0, 7);
     if (index === 0) {
@@ -91,35 +100,3 @@ export function advanceToolSwing(state, delta) {
   if (state.player.swing <= 0) return;
   state.player.swing = Math.max(0, state.player.swing - delta * 3.6);
 }
-
-export function toolImpactPoint(state) {
-  const cell = state.cells[state.aim];
-  if (!cell) return null;
-  return {
-    x: cell.x,
-    y: 0.3,
-    z: cell.z,
-  };
-}
-
-export function toolReach() {
-  return 4.8;
-}
-
-export function toolAnimationTiming(tool) {
-  const durations = [0.32, 0.24, 0.4, 0.32, 0.28, 0.3];
-  const names = ['DIG', 'SOW', 'POUR', 'NOURISH', 'REAP', 'FEED'];
-  return {
-    duration: durations[tool] || 0.28,
-    impact: 0.48,
-    action: names[tool] || 'WORK',
-    reach: toolReach(),
-  };
-}
-
-export function handBobbing(stride, reducedMotion = false) {
-  return reducedMotion ? 0 : Math.sin(stride * 2) * 0.009;
-}
-
-import * as THREE from '../../vendor/three.module.min.js';
-import { box, cylinder, material, beamBetween } from '../world/sky.js';

@@ -1,6 +1,10 @@
+import * as THREE from '../../vendor/three.module.min.js';
+import { box, cylinder, label } from './sky.js';
+
 export function createCountryCoop(scene) {
   const root = new THREE.Group();
-  root.position.set(19, 0, -16);
+  root.position.set(36.1, 0, -30.4);
+  root.scale.setScalar(1.3);
   scene.add(root);
   box(root, 11, 4.7, 7.6, 0xe9d6a4, 0, 2.35, 0);
   box(root, 11.9, 0.4, 8.3, 0x53694f, 0, 4.9, 0);
@@ -29,18 +33,8 @@ export function createCountryCoop(scene) {
   box(sign, 0.15, 2.4, 0.15, 0x745b3e, -0.9, 1.2, 0);
   box(sign, 0.15, 2.4, 0.15, 0x745b3e, 0.9, 1.2, 0);
   label(sign, 'TRADE [B]', 0, 1.7, 0, 2.7);
-  const seedSacks = new THREE.Group();
-  seedSacks.position.set(4.3, 0.2, 5.2);
-  root.add(seedSacks);
   for (let index = 0; index < 4; index += 1) {
-    const sack = new THREE.Mesh(
-      new THREE.SphereGeometry(0.33, 7, 5),
-      material(index % 2 ? 0xc7b283 : 0xd6c498),
-    );
-    sack.scale.set(1, 1.5, 0.8);
-    sack.position.set(index % 2 * 0.6, 0.5, Math.floor(index / 2) * 0.6);
-    sack.castShadow = true;
-    seedSacks.add(sack);
+    cylinder(root, .33, .65, 0xd6c498, 4.3 + index % 2 * .6, .55, 5.2 + Math.floor(index / 2) * .6, 7);
   }
   return {
     root,
@@ -97,24 +91,3 @@ export function createBlockFarmer(colors = {}) {
   };
   return group;
 }
-
-export function coopDoorPosition() {
-  return { x: 19, z: -7 };
-}
-
-export function coopServices() {
-  return [
-    'SEED ORDERS',
-    'SEASONAL PRODUCE MARKET',
-    'DIESEL AND FEED SUPPLIES',
-    'LIVESTOCK AND ACRE DEEDS',
-    'ORIGINAL MACHINERY UPGRADES',
-    'LIMITED-TIME CO-OP CONTRACTS',
-    'WINTER GREENHOUSE COVERS',
-    'DAIRY COWS AND WOOL SHEEP',
-    'FEED TROUGH REFILLS',
-  ];
-}
-
-import * as THREE from '../../vendor/three.module.min.js';
-import { box, cylinder, label, material } from './sky.js';

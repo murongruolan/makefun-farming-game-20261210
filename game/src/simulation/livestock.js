@@ -1,120 +1,65 @@
-export function feedLivestock(state, animalId = null) {
-  const animals = state.animals.filter((animal) => {
-    return animalId === null || animal.id === animalId;
-  });
-  let fed = 0;
-  for (const animal of animals) {
-    if (animal.fedToday || state.inventory.feed <= 0) continue;
-    state.inventory.feed -= 1;
-    animal.hunger = 1;
-    animal.happiness = Math.min(1, animal.happiness + 0.15);
-    animal.fedToday = true;
-    fed += 1;
-  }
-  if (fed) state.revision += 1;
-  return {
-    ok: fed > 0,
-    text: fed ? 'Fed ' + fed + ' animals' : 'Already fed, or buy more feed',
-  };
-}
+import { makeAnimal } from '../core/state.js';
 
 export function advanceLivestock(state, days) {
-  advanceDairyHerd(state, days);
-}
-
-export function collectLivestock(state) {
-  return collectDairyProduce(state);
-}
-
-export function resetDailyFeeding(state) {
-  const births = breedHealthyHerd(state);
+  if (days <= 0) return;
   for (const animal of state.animals) {
-    animal.fedToday = false;
+    if (animal.hunger < .6 && state.trough > 0) {
+      const feed = Math.min(state.trough, days * .7);
+      state.trough -= feed; animal.hunger = Math.min(1, animal.hunger + feed * .9);
+    }
+    animal.happiness = Math.max(.2, Math.min(1, animal.happiness + days * (animal.hunger > .4 ? .12 : -.3)));
+    const rate = { hen: 1.6, pig: .7, cow: 1.3, sheep: .6 }[animal.type];
+    animal.progress += days * rate * (animal.hunger > .15 ? 1 : .1) * (.7 + animal.happiness * .6);
+    animal.hunger = Math.max(0, animal.hunger - days * .3);
+    const produced = Math.floor(animal.progress);
+    animal.ready += produced; animal.progress -= produced;
+    if (produced) state.revision++;
   }
-  if (births.length) state.revision += 1;
-  return births;
 }
 
-export function buyLivestock(state, catalog, kind) {
-  const price = catalog.animalPrices[kind];
-  if (!price || state.money < price) {
-    return { ok: false, text: 'Not enough cash for livestock' };
+export function feedLivestock(state, target) {
+  const animals = target ? [target] : state.animals;
+  let fed = 0;
+  for (const animal of animals) {
+    if (animal.hunger >= .98 || !state.inventory.feed) continue;
+    state.inventory.feed--; animal.hunger = 1; animal.fed = true;
+    animal.happiness = Math.min(1, animal.happiness + .15); fed++;
   }
-  if (state.animals.length >= 12) {
-    return { ok: false, text: 'Pen capacity: 12 animals' };
+  state.revision++;
+  return { ok: fed > 0, text: fed ? fed + ' ANIMALS FED' : 'Feed needed / animals already full' };
+}
+
+export function collectLivestock(state, catalog, target) {
+  let count = 0;
+  let room = catalog.storage - Object.values(state.inventory).reduce((a, b) => a + b, 0);
+  for (const animal of target ? [target] : state.animals) {
+    const quantity = Math.min(animal.ready, Math.max(0, room));
+    state.inventory[animalGood(animal.type)] += quantity;
+    animal.ready -= quantity; room -= quantity; count += quantity;
   }
-  state.money -= price;
-  state.daily.spent += price;
-  state.lifetime.spent += price;
-  const animal = createAnimal(kind, state.animals.length);
-  animal.x += (state.animals.length % 3) * 0.8;
-  animal.z += Math.floor(state.animals.length / 3) * 0.7;
-  state.animals.push(animal);
-  state.revision += 1;
-  return { ok: true, text: kind.toUpperCase() + ' joined the farm' };
+  state.revision++;
+  return { ok: count > 0, text: count ? 'BARN COLLECTED +' + count : 'No produce ready / granary full' };
 }
 
-export function livestockSummary(state) {
-  return ['hen', 'pig', 'cow', 'sheep'].map((kind) => {
-    const herd = state.animals.filter((animal) => animal.kind === kind);
-    const hunger = herd.reduce((sum, animal) => sum + animal.hunger, 0);
-    return {
-      kind,
-      count: herd.length,
-      fullness: herd.length ? hunger / herd.length : 0,
-      ready: herd.reduce((sum, animal) => sum + animal.ready, 0),
-      progress: herd.length ? herd[0].progress : 0,
-    };
-  });
+export function fillTrough(state) {
+  const amount = Math.min(state.inventory.feed, 24 - state.trough);
+  state.inventory.feed -= amount; state.trough += amount; state.revision++;
+  return { ok: amount > 0, text: 'FEED TROUGH / ' + Math.floor(state.trough) + ' RATIONS' };
 }
 
-import { createAnimal } from './initialize.js';
-import { advanceDairyHerd, collectDairyProduce, breedHealthyHerd, dairySpecies, happinessMultiplier } from './livestock-breeding-dairy.js';
-
-export function livestockCareReport(state) {
-  return state.animals.map((animal) => {
-    const spec = dairySpecies(animal.kind);
-    return {
-      id: animal.id,
-      kind: animal.kind,
-      good: spec.good,
-      feedNeeded: !animal.fedToday,
-      thirsty: animal.hunger < 0.3,
-      multiplier: happinessMultiplier(animal),
-      dailyOutput: spec.pace * spec.batch * happinessMultiplier(animal),
-      daysUntilReady: (1 - animal.progress) / (spec.pace * happinessMultiplier(animal)),
-    };
-  });
+export function breedLivestock(state, type) {
+  const pair = state.animals.filter(a => a.type === type && a.hunger > .75 && a.happiness > .7 && state.day - a.bredDay >= 6);
+  if (pair.length < 2 || state.inventory.feed < 6 || state.animals.length >= 24) return { ok: false, text: 'Need 2 happy fed adults, 6 feed and a free stall' };
+  state.inventory.feed -= 6;
+  pair.slice(0, 2).forEach(a => { a.bredDay = state.day; });
+  const baby = makeAnimal(type, nextAnimalId(state));
+  baby.bredDay = state.day; state.animals.push(baby); state.revision++;
+  return { ok: true, text: 'NEW ' + type.toUpperCase() + ' / BARN GROWING' };
 }
 
-export function feedReserveDays(state) {
-  if (!state.animals.length) return 7;
-  return (state.inventory.feed + (state.trough || 0)) / state.animals.length;
-}
-
-export function livestockCarePriority(state) {
-  const report = livestockCareReport(state);
-  return report.sort((a, b) => Number(b.thirsty) - Number(a.thirsty) || Number(b.feedNeeded) - Number(a.feedNeeded) || a.id - b.id);
-}
-
-export function livestockReadyTotals(state) {
-  return state.animals.reduce((totals, animal) => {
-    const good = dairySpecies(animal.kind).good;
-    totals[good] += animal.ready;
-    return totals;
-  }, { eggs: 0, meat: 0, milk: 0, wool: 0 });
-}
-
-export function livestockFeedBudget(state, days = 7) {
-  const required = Math.ceil(state.animals.length * days);
-  const stocked = state.inventory.feed + (state.trough || 0);
-  return {
-    days,
-    required,
-    stocked,
-    shortfall: Math.max(0, required - stocked),
-    reserveDays: feedReserveDays(state),
-    ready: livestockReadyTotals(state),
-    urgent: livestockCarePriority(state).filter((animal) => animal.thirsty).length,
-  };
+export function nextAnimalId(state) { return Math.max(-1, ...state.animals.map(a => a.id)) + 1; }
+export function animalGood(type) { return { hen: 'eggs', pig: 'meat', cow: 'milk', sheep: 'wool' }[type]; }
+export function animalLabel(type, count) {
+  return count + ' ' + ({ hen: count === 1 ? 'HEN' : 'HENS', pig: count === 1 ? 'PIG' : 'PIGS',
+    cow: count === 1 ? 'DAIRY COW' : 'DAIRY COWS', sheep: 'SHEEP' }[type]);
 }

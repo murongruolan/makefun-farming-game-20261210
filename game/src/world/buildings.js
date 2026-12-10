@@ -1,5 +1,9 @@
+import * as THREE from '../../vendor/three.module.min.js';
+import { box, cylinder, beamBetween, label, material } from './sky.js';
+
 export function buildFarmsteadBuildings(scene) {
   const root = new THREE.Group();
+  root.scale.set(1.9, 1.3, 1.9);
   scene.add(root);
   const barn = new THREE.Group();
   barn.position.set(-14, 0, -17);
@@ -130,21 +134,14 @@ function buildWinterNursery(parent, x, z) {
   root.position.set(x, 0, z);
   parent.add(root);
   const glass = material(0xa7c9b4, { transparent: true, opacity: 0.34 });
-  box(root, 7, 0.25, 5, 0x947e54, 0, 0.12, 0);
   box(root, 6.8, 2.6, 4.8, glass, 0, 1.6, 0);
   box(root, 7.2, 0.15, 5.2, glass, 0, 3.0, 0);
   for (const side of [-1, 1]) {
     for (let index = 0; index < 4; index += 1) {
       box(root, 0.1, 2.9, 0.1, 0xe1dbb7, -3.3 + index * 2.2, 1.55, side * 2.4);
     }
-    box(root, 6.9, 0.1, 0.1, 0xe1dbb7, 0, 2.95, side * 2.4);
-  }
-  for (let index = 0; index < 8; index += 1) {
-    box(root, 0.9, 0.35, 0.9, 0x73563a, -2.4 + index % 4 * 1.6, 0.5, Math.floor(index / 4) * 1.6 - 0.8);
-    cylinder(root, 0.22, 0.55, 0x6d954b, -2.4 + index % 4 * 1.6, 0.95, Math.floor(index / 4) * 1.6 - 0.8, 5);
+    box(root, 6, .4, 1.3, 0x73563a, 0, .4, side);
+    for (let i = 0; i < 4; i++) cylinder(root, .22, .55, 0x6d954b, -2.4 + i * 1.6, .85, side, 5);
   }
   label(root, 'WINTER NURSERY', 0, 2.4, 2.5, 4.9);
 }
-
-import * as THREE from '../../vendor/three.module.min.js';
-import { box, cylinder, beamBetween, label, material } from './sky.js';

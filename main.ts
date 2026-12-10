@@ -32,8 +32,12 @@ const caps: DossierCaps = {
 };
 try {
   const dossier = buildDossier(out, caps);
+  const text = JSON.parse(Buffer.from(dossier).toString('utf8')).text;
+  if (typeof text !== 'string' || text.includes('[Cut at ') || text.includes('left out.]')) {
+    throw new Error('Delivery preflight: every source file must fit whole in dossier.text');
+  }
   if (dossier.byteLength > Math.floor(1.38 * 1024 * 1024)) {
-    throw new Error('Delivery preflight: v3 dossier exceeds 1.38 MiB');
+    throw new Error('Delivery preflight: v4 dossier exceeds 1.38 MiB');
   }
   writeFileSync(
     join(out, 'dossier.json'),
@@ -48,6 +52,10 @@ try {
 }
 
 function preflightDelivery(root: string): void {
+  const sourceBytes = countSourceBytes(join(root, 'game'));
+  if (sourceBytes > 150000) {
+    throw new Error(`Delivery preflight: readable non-vendor source ${sourceBytes} exceeds 150000 bytes`);
+  }
   const required = [
     'game/index.html',
     'game/styles.css',
@@ -84,6 +92,14 @@ function preflightDelivery(root: string): void {
       throw new Error(`Delivery preflight: unexpected scene query: ${shot.name}`);
     }
   }
+}
+
+function countSourceBytes(directory: string): number {
+  return readdirSync(directory, { withFileTypes: true }).reduce((total, entry) => {
+    if (entry.name === 'vendor') return total;
+    const path = join(directory, entry.name);
+    return total + (entry.isDirectory() ? countSourceBytes(path) : lstatSync(path).size);
+  }, 0);
 }
 
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----

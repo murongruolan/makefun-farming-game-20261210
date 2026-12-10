@@ -1,128 +1,99 @@
+import { clamp } from '../core/loop.js';
+
 export function createUnifiedInput(canvas, state, dispatch) {
-  const keys = new Set();
-  const pointer = { x: 0, y: 0, moved: false, right: false };
-  const removers = [];
-  function bind(target, type, callback, options) {
-    target.addEventListener(type, callback, options);
-    removers.push(() => target.removeEventListener(type, callback, options));
+  const keys = new Set(), pointer = { x: 0, y: 0, moved: false, right: false }, removers = [];
+  const bind = (target, type, handler, options) => {
+    target.addEventListener(type, handler, options);
+    removers.push(() => target.removeEventListener(type, handler, options));
+  };
+  function release() {
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    state.locked = false; pointer.right = false;
+  }
+  function lockChange() {
+    state.locked = document.pointerLockElement === canvas;
+    state.lockNotice = 4;
+    if (!state.locked) { pointer.right = false; keys.clear(); }
   }
   function keydown(event) {
-    if (event.code === 'Tab' && state.panel) {
-      trapModalFocus(event);
-      return;
-    }
-    const supported = ['Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyV', 'KeyB', 'KeyG', 'KeyN', 'KeyL', 'KeyE', 'KeyH', 'KeyM', 'Escape', 'BracketLeft', 'BracketRight', 'Digit0', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'];
-    if (supported.includes(event.code)) event.preventDefault();
+    if (event.code === 'Tab' && state.panel) { trapModalFocus(event); return; }
+    if (/^(Space|Key[WASDFVBGNLEHM]|Escape|Arrow|Digit|Bracket)/.test(event.code)) event.preventDefault();
     keys.add(event.code);
     if (event.repeat) return;
-    if (!state.started) {
-      if (event.code === 'Space') dispatch('start');
-      return;
-    }
-    if (event.code === 'Escape') {
-      if (state.panel) dispatch('close');
-      else dispatch('speed', state.speed ? '0' : '1');
-      return;
-    }
-    const actions = {
-      KeyF: 'drive',
-      KeyV: 'view',
-      KeyB: 'shop',
-      KeyG: 'granary',
-      KeyN: 'almanac',
-      KeyL: 'night',
-      KeyE: 'interact',
-      KeyH: 'help',
-      KeyM: 'mute',
-    };
-    if (actions[event.code]) dispatch(actions[event.code]);
-    if (state.panel) return;
+    if (event.code === 'Escape') { release(); if (state.panel) dispatch('close'); return; }
+    if (!state.started) { if (event.code === 'Space') dispatch('start'); return; }
+    const action = { KeyF: 'drive', KeyV: 'view', KeyB: 'shop', KeyG: 'granary', KeyN: 'almanac', KeyL: 'night', KeyE: 'interact', KeyH: 'help', KeyM: 'mute', Slash: 'help' }[event.code];
+    if (action) dispatch(action);
+    if (state.panel) { release(); return; }
     if (event.code === 'Space') dispatch('work');
     if (/^Digit[1-6]$/.test(event.code)) {
-      const number = Number(event.code.slice(-1)) - 1;
-      if (state.driving && number < 4) dispatch('mode', String(number));
-      else if (!state.driving && number === 4) dispatch('drive');
-      else if (!state.driving) dispatch('tool', String(walkingToolHotkeys()[number]));
+      const n = Number(event.code.slice(-1)) - 1;
+      if (state.driving && n < 4) dispatch('mode', String(n));
+      else if (!state.driving) dispatch('tool', String(TOOL_KEYS[n]));
     }
     if (event.code === 'Digit0') dispatch('speed', '0');
-    if (event.code === 'BracketLeft' || event.code === 'BracketRight') {
-      const speeds = [0, 1, 2, 4];
-      const direction = event.code === 'BracketRight' ? 1 : -1;
-      const index = Math.max(0, Math.min(3, speeds.indexOf(state.speed) + direction));
-      dispatch('speed', String(speeds[index]));
-    }
-  }
-  function mousemove(event) {
-    const rect = canvas.getBoundingClientRect();
-    pointer.x = (event.clientX - rect.left) / rect.width * 2 - 1;
-    pointer.y = -(event.clientY - rect.top) / rect.height * 2 + 1;
-    pointer.moved = true;
-    if (!state.started || state.panel) return;
-    const locked = document.pointerLockElement === canvas;
-    if (locked || pointer.right) {
-      // Heading uses (sin(yaw), -cos(yaw)): positive yaw looks right.
-      state.player.yaw += event.movementX * 0.003;
-      state.player.pitch = Math.max(-1.25, Math.min(0.75, state.player.pitch - event.movementY * 0.003));
+    if (event.code.startsWith('Bracket')) {
+      const speeds = [0, 1, 2, 4], i = speeds.indexOf(state.speed) + (event.code === 'BracketRight' ? 1 : -1);
+      dispatch('speed', String(speeds[clamp(i, 0, 3)]));
     }
   }
   bind(window, 'keydown', keydown);
-  bind(window, 'keyup', (event) => keys.delete(event.code));
-  bind(window, 'blur', () => {
-    keys.clear();
-    pointer.right = false;
-    state.working = false;
+  bind(window, 'keyup', event => keys.delete(event.code));
+  bind(window, 'blur', () => { keys.clear(); pointer.right = false; state.working = false; });
+  bind(document, 'pointerlockchange', lockChange);
+  bind(document, 'pointerlockerror', () => { state.locked = false; state.lockNotice = 4; });
+  bind(document, 'mousemove', event => {
+    const rect = canvas.getBoundingClientRect();
+    if (event.target === canvas || state.locked) {
+      pointer.x = (event.clientX - rect.left) / rect.width * 2 - 1;
+      pointer.y = -(event.clientY - rect.top) / rect.height * 2 + 1; pointer.moved = true;
+    }
+    if (state.started && !state.panel && (state.locked || pointer.right)) applyMouseLook(state, event.movementX, event.movementY);
   });
-  bind(canvas, 'mousemove', mousemove);
-  bind(canvas, 'mousedown', (event) => {
+  bind(canvas, 'mousedown', event => {
+    if (!state.started || state.panel) return;
     if (event.button === 2) pointer.right = true;
-    if (event.button !== 0 || !state.started || state.panel) return;
-    if (state.firstPerson && document.pointerLockElement !== canvas) {
-      const promise = canvas.requestPointerLock?.();
-      promise?.catch?.(() => {});
+    if (event.button !== 0) return;
+    if (!state.locked) {
+      try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch { /* Drag look remains available. */ }
     }
     dispatch('work');
   });
   bind(window, 'mouseup', () => { pointer.right = false; });
-  bind(canvas, 'contextmenu', (event) => event.preventDefault());
-  bind(document, 'visibilitychange', () => {
-    if (document.hidden) {
-      keys.clear();
-      state.working = false;
-    }
-  });
-  return {
-    keys,
-    pointer,
-    dispose() {
-      removers.forEach((remove) => remove());
-      keys.clear();
+  bind(canvas, 'contextmenu', event => event.preventDefault());
+  bind(canvas, 'wheel', event => {
+    event.preventDefault();
+    if (!state.started || state.panel) return;
+    const list = state.driving ? [0, 1, 2, 3] : TOOL_KEYS;
+    const current = state.driving ? state.mode : state.tool;
+    const next = (Math.max(0, list.indexOf(current)) + (event.deltaY > 0 ? 1 : -1) + list.length) % list.length;
+    dispatch(state.driving ? 'mode' : 'tool', String(list[next]));
+  }, { passive: false });
+  return { keys, pointer, release,
+    update(delta) {
+      if (state.panel) { release(); keys.clear(); return; }
+      if (!state.started) return;
+      const dx = Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'));
+      const dy = Number(keys.has('ArrowDown')) - Number(keys.has('ArrowUp'));
+      if (dx || dy) applyMouseLook(state, dx * delta * 420, dy * delta * 420);
     },
+    dispose() { release(); removers.forEach(remove => remove()); keys.clear(); },
   };
 }
 
-export function hasMovementInput(input) {
-  return ['KeyW', 'KeyA', 'KeyS', 'KeyD'].some((key) => input.keys.has(key));
-}
-
-export function clearInput(input) {
-  input.keys.clear();
-  input.pointer.right = false;
-}
-
-export function pointerNdc(input, firstPerson) {
-  return firstPerson ? { x: 0, y: 0 } : input.pointer;
+export function applyMouseLook(state, dx, dy) {
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
+  // Heading is (sin(yaw), -cos(yaw)); positive yaw turns right.
+  state.player.yaw += dx * .003;
+  if (state.firstPerson) state.player.pitch = clamp(state.player.pitch - dy * .003, -55 * Math.PI / 180, 65 * Math.PI / 180);
+  else state.player.orbitPitch = clamp(state.player.orbitPitch + dy * .003, 14 * Math.PI / 180, 62 * Math.PI / 180);
 }
 
 export function trapModalFocus(event) {
-  const panel = document.querySelector('.modal.is-open');
-  if (!panel) return;
-  const buttons = [...panel.querySelectorAll('button:not(:disabled)')];
+  const buttons = [...document.querySelectorAll('.modal.is-open button:not(:disabled)')];
   if (!buttons.length) return;
-  const index = buttons.indexOf(document.activeElement);
-  const direction = event.shiftKey ? -1 : 1;
-  const next = (index + direction + buttons.length) % buttons.length;
-  buttons[next].focus();
-  event.preventDefault();
+  const i = buttons.indexOf(document.activeElement), direction = event.shiftKey ? -1 : 1;
+  buttons[(i + direction + buttons.length) % buttons.length].focus(); event.preventDefault();
 }
 
-import { walkingToolHotkeys } from './toolbar.js';
+export const TOOL_KEYS = [0, 2, 4, 5, 6, 3];

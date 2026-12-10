@@ -1,123 +1,49 @@
-export function createFirstPersonCab(camera, state, catalog) {
-  const renderer = createPanoramicCabFrameGauges(camera, state, catalog);
-  return {
-    ...renderer,
-    readings: () => cabInstrumentReadings(state, catalog),
-    safety: () => cabSafetyState(state),
-    warnings: () => cabWarningMessages(state, catalog),
-  };
+import * as THREE from '../../vendor/three.module.min.js';
+import { box, beamBetween, material } from '../world/sky.js';
+import { machineSpeedMph } from './physics.js';
+
+export function createFirstPersonCab(scene, state, catalog) {
+  const root = new THREE.Group(); root.name = 'Panoramic Cab Interior'; scene.add(root);
+  const ivory = material(0xe7d9b9), brass = material(0xa98242), rubber = material(0x423b2c);
+  for (const side of [-1, 1]) {
+    beamBetween(root, [side * 1.25, -1.5, -1.7], [side * 1.15, 1.1, -1.85], .075, ivory);
+    box(root, .07, 2.2, .07, ivory, side * 1.5, .1, .5);
+  }
+  box(root, 3.2, .1, .1, ivory, 0, 1.12, -1.85);
+  box(root, 3.1, .15, .3, 0x776242, 0, -1.5, -1.3);
+  const wheel = new THREE.Group(); wheel.position.set(-.5, -.85, -1.35); wheel.rotation.x = -.25; root.add(wheel);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(.17, .02, 8, 32), rubber); wheel.add(rim);
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI * 2 / 3;
+    beamBetween(wheel, [0, 0, 0], [Math.sin(a) * .16, Math.cos(a) * .16, 0], .018, brass);
+  }
+  const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 256;
+  const context = canvas.getContext('2d'), texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const gauge = new THREE.Mesh(new THREE.PlaneGeometry(.95, .2375), new THREE.MeshBasicMaterial({ map: texture }));
+  gauge.position.set(.4, -.9, -1.9); root.add(gauge);
+  box(root, .06, .7, .06, brass, .4, -1.25, -2.05);
+  let last = '';
+  function update() {
+    root.visible = state.driving && state.firstPerson;
+    const eye = cabEyePosition(state);
+    root.position.set(eye.x, eye.y, eye.z); root.rotation.y = -state.vehicle.yaw;
+    wheel.rotation.z = state.vehicle.steering * .6;
+    const spec = catalog.machines[state.vehicleTier];
+    const text = state.diesel.toFixed(1) + ' GAL  /  ' + Math.round(machineSpeedMph(state)) + ' MPH  /  ' + spec.width + ' ROWS';
+    if (text === last) return;
+    last = text;
+    context.fillStyle = '#f7eed8'; context.fillRect(0, 0, 1024, 256);
+    context.strokeStyle = '#d49a2a'; context.lineWidth = 12; context.strokeRect(6, 6, 1012, 244);
+    context.textAlign = 'center'; context.fillStyle = '#4e3322'; context.font = 'bold 42px Arial';
+    context.fillText(spec.name, 512, 65);
+    context.font = 'bold 52px Arial'; context.fillText(text, 512, 145);
+    context.font = 'bold 36px Arial'; context.fillText(catalog.modes[state.mode], 512, 213); texture.needsUpdate = true;
+  }
+  return { root, wheel, gauge, update };
 }
 
 export function cabEyePosition(state) {
-  return {
-    x: state.vehicle.x - Math.sin(state.vehicle.yaw) * 0.5,
-    y: state.vehicleTier === 2 ? 4.25 : 3.5,
-    z: state.vehicle.z + Math.cos(state.vehicle.yaw) * 0.5,
-  };
+  return { x: state.vehicle.x + Math.sin(state.vehicle.yaw) * .7,
+    y: state.vehicleTier === 2 ? 4.25 : 3.5, z: state.vehicle.z - Math.cos(state.vehicle.yaw) * .7 };
 }
-
-export function cabLookTarget(state) {
-  const eye = cabEyePosition(state);
-  const yaw = state.vehicle.yaw + state.player.yaw;
-  const pitch = -0.28 + state.player.pitch;
-  const distance = Math.cos(pitch) * 25;
-  return {
-    x: eye.x + Math.sin(yaw) * distance,
-    y: eye.y + Math.sin(pitch) * 25,
-    z: eye.z - Math.cos(yaw) * distance,
-  };
-}
-
-export function cabTelemetry(state, catalog) {
-  const spec = catalog.machines[state.vehicleTier];
-  return {
-    model: spec.name,
-    speed: machineSpeedMph(state),
-    fuel: state.diesel,
-    fuelFraction: state.diesel / spec.tank,
-    width: spec.width,
-    mode: catalog.modes[state.mode],
-    load: state.working ? 0.85 : 0.25,
-  };
-}
-
-export function cabInstrumentReadings(state, catalog) {
-  const telemetry = cabTelemetry(state, catalog);
-  const gallons = telemetry.fuel.toFixed(1);
-  const speed = telemetry.speed.toFixed(1);
-  return [
-    { label: 'DIESEL', value: gallons, unit: 'GAL' },
-    { label: 'GROUND SPEED', value: speed, unit: 'MPH' },
-    { label: 'WORKING WIDTH', value: telemetry.width, unit: 'ROWS' },
-    { label: 'IMPLEMENT', value: telemetry.mode, unit: '' },
-    { label: 'GRAIN TANK', value: state.vehicle.cargo, unit: 'BU' },
-    { label: 'ENGINE LOAD', value: Math.round(telemetry.load * 100), unit: '%' },
-  ];
-}
-
-export function cabSafetyState(state) {
-  return {
-    parked: Math.abs(state.vehicle.velocity) < 0.1,
-    fueled: state.diesel > 0,
-    engaged: state.working,
-    view: state.firstPerson ? 'CAB' : 'CHASE',
-  };
-}
-
-export function cabWarningMessages(state, catalog) {
-  const telemetry = cabTelemetry(state, catalog);
-  const messages = [];
-  if (telemetry.fuel <= 0) messages.push('ENGINE STOPPED / REFUEL');
-  else if (telemetry.fuelFraction < 0.15) messages.push('LOW DIESEL / VISIT CO-OP');
-  if (state.working && state.mode === 0 && state.seeds[state.selectedCrop] <= 0) messages.push('SEED HOPPER EMPTY');
-  if (state.working && state.mode === 1 && state.inventory.fertilizer <= 0) messages.push('SPREADER EMPTY');
-  if (state.panel && state.working) messages.push('PARK IMPLEMENT BEFORE TRADING');
-  return messages;
-}
-
-export function cabViewDescription(state) {
-  return {
-    height: cabEyePosition(state).y,
-    active: state.driving && state.firstPerson,
-    steeringOffset: 'LOW LEFT',
-    instrumentPosition: 'RIGHT / INDEPENDENT',
-    sightline: 'PANORAMIC GLASS',
-    headerVisible: state.mode === 3,
-  };
-}
-
-export function cabFuelRange(state, catalog) {
-  const spec = catalog.machines[state.vehicleTier];
-  const burn = spec.burn * (state.working ? 2.2 : 1);
-  return {
-    gallons: state.diesel,
-    capacity: spec.tank,
-    estimatedSeconds: state.diesel / burn,
-    refillCost: Math.ceil((spec.tank - state.diesel) * catalog.dieselPrice),
-  };
-}
-
-export function cabInstrumentUnits() {
-  return {
-    diesel: 'GAL',
-    speed: 'MPH',
-    coverage: 'ROWS',
-    cargo: 'BU',
-    load: '%',
-  };
-}
-
-export function cabOperationChecklist(state, catalog) {
-  const safety = cabSafetyState(state);
-  return {
-    fuelReady: safety.fueled,
-    view: safety.view,
-    width: catalog.machines[state.vehicleTier].width,
-    warnings: cabWarningMessages(state, catalog),
-    range: cabFuelRange(state, catalog),
-    units: cabInstrumentUnits(),
-  };
-}
-
-import { createPanoramicCabFrameGauges } from './first-person-cab-frame-gauges.js';
-import { machineSpeedMph } from './physics.js';
