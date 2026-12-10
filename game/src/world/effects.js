@@ -47,8 +47,8 @@ export function createFieldEffects(scene) {
       particle.vy = 1.7 + index % 5 * 0.6;
       particle.life = 0.5 + index % 8 * 0.1;
       particle.maxLife = particle.life;
-      particle.size = type === 'water' ? 0.65 : 0.9 + index % 3 * 0.4;
-      particle.color = type === 'water' ? 0x8ad4e5 : type === 'soil' ? 0x89603a : type === 'fertilize' ? 0xffdc76 : 0xf1c766;
+      particle.size = type === 'water' ? 1.9 : 1.2 + index % 3 * 0.5;
+      particle.color = type === 'water' ? 0x36a9ee : type === 'soil' ? 0x89603a : type === 'fertilize' ? 0xffdc76 : 0xf1c766;
     }
     emitted += 1;
   }
@@ -99,7 +99,7 @@ export function sprinkleBoom(effects, vehicle, width) {
     effects.emit(
       vehicle.x + Math.cos(vehicle.yaw) * offset,
       1.8,
-      vehicle.z - Math.sin(vehicle.yaw) * offset,
+      vehicle.z + Math.sin(vehicle.yaw) * offset,
       'water',
       2,
     );

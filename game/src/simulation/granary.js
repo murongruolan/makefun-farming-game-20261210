@@ -104,9 +104,9 @@ export function winterReserveReport(state) {
   return {
     animals,
     feed,
-    feedingDays: animals ? Math.floor(feed / animals) : 7,
-    winterRequirement: animals * 7,
-    shortfall: Math.max(0, animals * 7 - feed),
+    feedingDays: animals ? Math.floor(feed / animals) : SEASON_DAYS,
+    winterRequirement: animals * SEASON_DAYS,
+    shortfall: Math.max(0, animals * SEASON_DAYS - feed),
     eggs: state.inventory.eggs,
     meat: state.inventory.meat,
     milk: state.inventory.milk,
@@ -120,3 +120,4 @@ export function inventoryUnit(catalog, good) {
 import { marketQuotes, marketPrice } from './market.js';
 import { landEquity, equipmentEquity } from './upgrades.js';
 import { greenhouseAssetValue } from './weather-soil-hydrology.js';
+import { SEASON_DAYS } from './calendar.js';

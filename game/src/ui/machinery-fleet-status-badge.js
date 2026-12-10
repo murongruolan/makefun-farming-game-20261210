@@ -1,7 +1,7 @@
 export function createMachineryFleetStatusBadge(host, state, catalog) {
   const root = element('footer', 'feature-telemetry', host);
   root.setAttribute('aria-label', 'Farm capabilities and fleet progression');
-  root.innerHTML = `<span class="feature-summary">3D THREE.JS / 1P HANDS + 1P CAB + 3P / 4 SEASONS / 5 CROPS / 4-STEP DIESEL MACHINERY / VANGUARD TR-9000 / LIVESTOCK & CO-OP / 9.0 ACRES</span><button data-action="shop" class="fleet-badge" title="Open fleet upgrades"></button>`;
+  root.innerHTML = `<span class="feature-summary">4 SEASONS / 1P HANDS + CAB / 3P / CROP ROTATION / OFFLINE 3D</span><button data-action="shop" class="fleet-badge" title="Open fleet upgrades"></button>`;
   const badge = root.querySelector('button');
   let signature = '';
   function update() {

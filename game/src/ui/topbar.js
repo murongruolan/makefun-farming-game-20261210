@@ -8,6 +8,7 @@ export function createTopStatusBar(host, state, catalog) {
     <nav class="speed-controls" aria-label="Time speed">
       ${[0, 1, 2, 4].map((speed) => `<button data-action="speed" data-value="${speed}" aria-label="${speed ? speed + ' times speed' : 'Pause'}">${speed ? speed + 'x' : '||'}</button>`).join('')}
     </nav>
+    <div class="ribbon-forecast" aria-label="Three-day weather and events"></div>
     <div class="assets">
       ${assetMarkup('cash', 'cash', 'CASH')}
       ${assetMarkup('fuel', 'fuel', 'GAL')}
@@ -15,13 +16,19 @@ export function createTopStatusBar(host, state, catalog) {
       ${assetMarkup('meat', 'produce', 'MEAT')}
       ${assetMarkup('grain', 'wheat', 'GRAIN BU')}
       ${assetMarkup('acres', 'land', 'ACRES')}
-    </div>`;
+    </div>
+    <nav class="ribbon-actions"><button data-action="shop">SHOP <kbd>B</kbd></button><button data-action="almanac">ALMANAC <kbd>N</kbd></button><button data-action="granary">GRANARY <kbd>G</kbd></button></nav>`;
   const season = bar.querySelector('#season-time');
   const weather = bar.querySelector('#weather-time');
   const values = Object.fromEntries(['cash', 'fuel', 'eggs', 'meat', 'grain', 'acres'].map((key) => [key, bar.querySelector('#asset-' + key)]));
   function update() {
-    season.textContent = catalog.seasons[state.season] + ' / DAY ' + ((state.day - 1) % 7 + 1);
+    season.textContent = catalog.seasons[state.season] + ' / D' + dayNumber(state) + ' / Y' + (Math.floor((state.day - 1) / YEAR_DAYS) + 1);
     weather.textContent = clockLabel(state) + ' / ' + state.weather.toUpperCase();
+    const forecast = bar.querySelector('.ribbon-forecast');
+    if (forecast.dataset.day !== String(state.day)) {
+      forecast.dataset.day = state.day;
+      forecast.innerHTML = threeDayOutlook(state, catalog).map((day, index) => `<span class="forecast-pill ${day.event ? 'fair' : ''}" title="${day.label}">${icon(day.symbol)}<b>+${index + 1}</b>${day.event || day.label}</span>`).join('');
+    }
     values.cash.textContent = formatMoney(state.money);
     values.fuel.textContent = state.diesel.toFixed(state.diesel < 10 ? 1 : 0);
     values.eggs.textContent = state.inventory.eggs;
@@ -49,6 +56,9 @@ export function element(tag, className, parent, text = '') {
 export function icon(name) {
   const paths = {
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>',
+    rain: '<path d="M5 14a5 5 0 1 1 3-9 5 5 0 0 1 9 1c7 0 7 8 1 8H5m2 3-2 4m8-4-2 4m8-4-2 4"/>',
+    cloud: '<path d="M5 19a6 6 0 1 1 2-12 6 6 0 0 1 11 2c7 1 6 10 0 10H5z"/>',
+    snow: '<path d="M12 2v20M3 7l18 10M3 17 21 7M8 4l4 4 4-4M8 20l4-4 4 4"/>',
     cash: '<path d="M3 5h18v14H3zM3 9c3 0 4-1 4-4m10 0c0 3 1 4 4 4M3 15c3 0 4 1 4 4m10 0c0-3 1-4 4-4"/><circle cx="12" cy="12" r="3"/>',
     fuel: '<path d="M5 21V3h10v18M3 21h14M7 6h6v5H7m8-6 4 4v8c0 3 3 3 3 0V9l-3-3"/>',
     egg: '<path d="M19 15c0 9-14 9-14 0C5 7 10 2 12 2s7 5 7 13z"/>',
@@ -107,7 +117,7 @@ export function closeButton() {
 export function topbarAccessibleSummary(state, catalog) {
   return [
     catalog.seasons[state.season],
-    'Day ' + ((state.day - 1) % 7 + 1),
+    'Day ' + dayNumber(state),
     clockLabel(state),
     state.weather,
     formatMoney(state.money),
@@ -117,5 +127,6 @@ export function topbarAccessibleSummary(state, catalog) {
   ].join(', ');
 }
 
-import { clockLabel } from '../simulation/calendar.js';
+import { clockLabel, dayNumber, YEAR_DAYS } from '../simulation/calendar.js';
+import { threeDayOutlook } from '../simulation/almanac-planning.js';
 import { formatMoney } from '../core/catalog.js';

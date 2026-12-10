@@ -26,7 +26,8 @@ function marketMarkup(state, catalog) {
   return `
     ${closeButton()}
     <div class="eyebrow">HORIZON VALLEY / COUNTRY CO-OP</div>
-    <h2>COUNTRY CO-OP / HARVEST MARKET</h2>
+    <h2>Country Co-op</h2>
+    ${almanacTabs('shop')}
     <div class="market-subtitle"><span>${catalog.seasons[state.season]} MARKET / <b>+${premium}% SEASON PREMIUM</b></span><strong>${formatMoney(state.money)} AVAILABLE</strong></div>
     <div class="trade-columns">
       <section class="sell-section"><h3>SELL YOUR HARVEST</h3>
@@ -58,7 +59,7 @@ function marketMarkup(state, catalog) {
     ${contractMarketMarkup(state, catalog)}
     <div class="care-upgrades"><button data-action="greenhouse">WINTER GREENHOUSE / ACRE 1 <b>$180</b></button><button data-action="trough">FILL FEED TROUGH / 6 RATIONS</button><button data-action="animal" data-value="sheep">WOOL SHEEP <b>$160</b></button></div>
     <section class="upgrade-strip">
-      <div><span class="eyebrow">GROW BEYOND THE TWO-ROW HORIZON</span><h3><small>RUSTBELT MK-I <span>-&gt;</span></small>VANGUARD TR-9000</h3><p>RUBBER TRACKS / 8-ROW ROTATING HEADER / PANORAMIC CAB</p></div>
+      <div><span class="eyebrow">RUSTBELT MK-I -&gt; TRACKED HARVEST</span><h3>VANGUARD TR-9000</h3><p>8-ROW HEADER / PANORAMIC CAB</p></div>
       <div class="upgrade-buttons">${upgradeOffers(state, catalog).filter((offer) => offer.tier > 0).map((offer) => `<button class="${offer.tier === 2 ? 'primary' : ''}" data-action="upgrade" data-value="${offer.tier}" ${offer.owned ? 'disabled' : ''}><b>${offer.short} / ${offer.width} ROW</b><span>${offer.owned ? 'OWNED' : formatMoney(offer.offerPrice)}</span></button>`).join('')}</div>
     </section>`;
 }
@@ -126,3 +127,4 @@ import { upcomingFestival } from '../simulation/calendar.js';
 import { buyLivestock } from '../simulation/livestock.js';
 import { purchaseLand, purchaseMachine, upgradeOffers, landPrice } from '../simulation/upgrades.js';
 import { contractMarketMarkup } from './contract-calendar-planner.js';
+import { almanacTabs } from './almanac.js';

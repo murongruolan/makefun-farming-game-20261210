@@ -1,6 +1,6 @@
 [
   { "name": "1-cover-farmstead.jpg", "query": "?shot=cover&seed=1210" },
-  { "name": "2-harvester-cab-1p.jpg", "query": "?shot=cab&seed=1210" },
-  { "name": "3-coop-market-upgrades.jpg", "query": "?shot=market&seed=1210" },
+  { "name": "2-vanguard-golden-harvest.jpg", "query": "?shot=cab&seed=1210" },
+  { "name": "3-homestead-almanac-coop.jpg", "query": "?shot=market&seed=1210" },
   { "name": "4-granary-season-summary.jpg", "query": "?shot=ledger&seed=1210" }
 ]

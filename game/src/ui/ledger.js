@@ -23,12 +23,15 @@ function ledgerMarkup(state, catalog) {
   const worth = farmValuation(state, catalog);
   const ledger = seasonLedger(state, catalog);
   const season = catalog.seasons[state.season];
+  const tally = farmSeasonTally(state, catalog);
   return `
     ${closeButton()}
-    <div class="eyebrow">THE YEAR IN YOUR OWN HANDS</div>
-    <h2>${season} HARVEST</h2>
+    <div class="eyebrow">THE YEAR IN YOUR OWN HANDS / SEASON & GRANARY</div>
+    <h2>${tally.title}</h2>
+    <div class="grade-seal"><small>GRADE</small><b>${tally.grade}</b><span>${tally.titleLabel}</span></div>
+    ${almanacTabs('granary')}
     <div class="worth-line"><strong>${formatMoney(worth.total)} <span>NET WORTH</span></strong><b>${state.acres.toFixed(1)} ACRES</b></div>
-    <h3 class="ledger-subtitle">GRANARY & LIVESTOCK LEDGER</h3>
+    <div class="ledger-subtitle"><b>CROPS ${formatMoney(tally.cropValue)}</b><b>BARN ${formatMoney(tally.barnValue)}</b><span>${tally.harvested} BU HARVESTED / ${tally.score} STEWARDSHIP</span></div>
     <div class="ledger-columns">
       <section><div class="ledger-heading"><b>IN YOUR GRANARY</b><span>MARKET VALUE</span></div>
         ${inventory.rows.filter((row) => row.amount > 0 || ['wheat', 'corn', 'eggs', 'meat'].includes(row.good)).map((row) => `<div class="inventory-item"><span>${row.good === 'meat' ? 'PORK / MEAT' : row.good.toUpperCase()}</span><b>${row.amount} ${catalog.crops[row.good] ? 'BU' : 'UNITS'}</b><strong>${formatMoney(row.value)}</strong></div>`).join('')}
@@ -36,7 +39,7 @@ function ledgerMarkup(state, catalog) {
         <div class="meter"><i style="width:${percent(inventory.percent)}"></i></div>
       </section>
       <section class="year-ledger"><div class="ledger-heading"><b>FOUR-SEASON RETURNS</b><span>NET PROFIT</span></div>
-        ${ledger.map((season, index) => `<div class="season-return ${index === state.season ? 'current' : ''}"><span>${season.season}<small>${season.days} DAYS RECORDED</small></span><div class="profit-bar"><i style="width:${Math.min(100, 8 + Math.max(0, season.net) / 15)}%"></i></div><b>${formatMoney(season.net)}</b></div>`).join('')}
+        ${seasonChartRows(state, catalog).map((row) => `<div class="season-return ${row.negative ? 'expense' : ''}"><span>${row.season}<small>${row.days} DAYS RECORDED</small></span><div class="profit-bar"><i style="width:${row.fraction * 100}%"></i></div><b>${formatMoney(row.net)}</b></div>`).join('')}
         <div class="livestock-ledger">${dairyIncomeProjection(state, catalog).filter((herd) => herd.count).map((herd) => `<span><b>${herd.count} ${herd.title}</b><small>${herd.good.toUpperCase()} / ${formatMoney(herd.value)} PER DAY</small></span>`).join('')}</div>
       </section>
     </div>
@@ -118,3 +121,5 @@ import { granaryInventory, farmValuation, seasonLedger } from '../simulation/gra
 import { livestockSummary } from '../simulation/livestock.js';
 import { seasonalFieldNote } from '../world/seasons.js';
 import { dairyIncomeProjection } from '../simulation/livestock-breeding-dairy.js';
+import { farmSeasonTally, seasonChartRows } from '../simulation/season-tally.js';
+import { almanacTabs } from './almanac.js';

@@ -80,13 +80,14 @@ export function createCropGrowthStageIndicators(scene, state) {
     wheat.forEach((cell, index) => {
       for (let ear = 0; ear < 4; ear += 1) {
         const wind = Math.sin(time * 1.9 + cell.x * 0.4 + cell.z * 0.2 + ear) * 0.08;
-        place(heads, index * 4 + ear, cell.x + (ear % 2 - 0.5) * 0.88 + wind, 1.72, cell.z + (Math.floor(ear / 2) - 0.5) * 0.88, 1, 2.8, 1, 0, -wind * 1.4);
+        place(heads, index * 4 + ear, cell.x + (ear % 2 - 0.5) * 0.88 + wind, 2.1, cell.z + (Math.floor(ear / 2) - 0.5) * 0.88, 1.5, 3.4, 1.5, 0, -wind * 1.4);
       }
     });
     for (const mesh of [glints, nutrients, halos, heads]) mesh.instanceMatrix.needsUpdate = true;
     const cell = state.cells[state.aim];
     arc.visible = Boolean(cell && state.player.swing > 0 && !state.driving && !state.firstPerson);
     if (cell) {
+      arcMaterial.color.setHex(state.tool === 2 ? 0x52bff5 : 0xffcb44);
       arc.position.set(cell.x, 0.7, cell.z);
       arc.rotation.y = (1 - state.player.swing) * 1.3;
     }

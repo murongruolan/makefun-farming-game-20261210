@@ -25,10 +25,10 @@ export function createWorldFloatingLayer(host, camera, state) {
       const cells = state.cells.filter((cell) => cell.acre === acre && cell.unlocked);
       const ripe = cells.filter((cell) => cell.crop && cell.growth >= 1).length;
       const growing = cells.filter((cell) => cell.crop && cell.growth < 1).length;
-      const names = ['SOIL & SEEDLINGS', 'FLOWERING CORN', 'RIPE WHEAT'];
+      const names = ['LOAM & LIME SPROUTS', 'CORN & BERRY BEDS', 'GRAIN & PUMPKINS'];
       tag.innerHTML = `<b>ACRE ${acre + 1}</b><span>${names[acre]}</span>`;
       if (ripe === 0 && growing === 0) tag.innerHTML = `<b>ACRE ${acre + 1}</b><span>READY TO PLANT</span>`;
-      project(tag, -14 + acre * 15, 2.7, 9);
+      project(tag, -14 + acre * 15, 0.4, 18);
       tag.hidden = tag.hidden || state.driving || !state.started || state.screenshot === 'ledger';
     });
     for (let index = entries.length - 1; index >= 0; index -= 1) {

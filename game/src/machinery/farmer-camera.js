@@ -6,6 +6,11 @@ export function createFarmerCamera(scene, camera, state) {
   heldTool.scale.setScalar(2.2);
   heldTool.position.set(0, -0.5, 0.1);
   farmer.userData.rightArm.add(heldTool);
+  const spray = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055, 4, 3), new THREE.MeshBasicMaterial({ color: 0x48baf6 }), 36);
+  spray.name = 'Watering Can Droplet Stream';
+  spray.frustumCulled = false;
+  scene.add(spray);
+  const droplet = new THREE.Object3D(), spout = new THREE.Vector3();
   let toolIndex = state.tool;
   const desired = new THREE.Vector3();
   const target = new THREE.Vector3();
@@ -28,6 +33,24 @@ export function createFarmerCamera(scene, camera, state) {
       farmer.userData.rightArm.add(heldTool);
       toolIndex = state.tool;
     }
+    spray.visible = farmer.visible && state.tool === 2 && state.player.swing > 0 && state.aim >= 0;
+    if (spray.visible) {
+      farmer.updateMatrixWorld(true);
+      spout.set(0.4, 0.3, 0).applyMatrix4(heldTool.matrixWorld);
+      const cell = state.cells[state.aim];
+      for (let index = 0; index < 36; index += 1) {
+        const t = (index / 36 + state.totalTime * 1.4) % 1;
+        const spread = t * 0.65;
+        droplet.position.set(
+          spout.x + (cell.x - spout.x) * t + Math.sin(index * 2.4) * spread,
+          spout.y * (1 - t) + 0.3 * t + Math.sin(t * Math.PI) * 0.25,
+          spout.z + (cell.z - spout.z) * t + Math.cos(index * 2.4) * spread,
+        );
+        droplet.scale.set(1, 1.7, 1); droplet.updateMatrix();
+        spray.setMatrixAt(index, droplet.matrix);
+      }
+      spray.instanceMatrix.needsUpdate = true;
+    }
     if (state.screenshot === 'cover' || state.screenshot === 'ledger' || state.screenshot === 'market' || !state.started) {
       overviewCamera(state, desired, target);
     } else if (state.driving) {
@@ -36,7 +59,7 @@ export function createFarmerCamera(scene, camera, state) {
       walkingEye(state, desired, target);
     } else {
       const yaw = state.player.yaw;
-      desired.set(state.player.x - Math.sin(yaw) * 15, 12.5, state.player.z + Math.cos(yaw) * 15);
+      desired.set(state.player.x - Math.sin(yaw) * 10.5, 8.8, state.player.z + Math.cos(yaw) * 10.5);
       target.set(state.player.x + Math.sin(yaw) * 3, 0.8, state.player.z - Math.cos(yaw) * 3);
     }
     const instant = !initialized || state.firstPerson || state.screenshot;
@@ -57,17 +80,17 @@ export function createFarmerCamera(scene, camera, state) {
 
 export function overviewCamera(state, position, target) {
   if (state.screenshot === 'market') {
-    position.set(31, 15, 10);
-    target.set(4.5, 1, -5);
+    position.set(30, 22, 38);
+    target.set(8, 1, -4);
     return;
   }
   if (state.screenshot === 'ledger') {
-    position.set(38, 30, 42);
-    target.set(-4, 0, -2);
+    position.set(30, 22, 38);
+    target.set(8, 1, -4);
     return;
   }
-  position.set(39, 34, 47);
-  target.set(-3, 0, -2.5);
+  position.set(29, 23, 40);
+  target.set(-6, 1, -2);
 }
 
 export function drivingCamera(state, position, target) {
@@ -79,11 +102,17 @@ export function drivingCamera(state, position, target) {
     target.set(look.x, look.y, look.z);
     return;
   }
+  if (state.screenshot === 'cab') {
+    position.set(vehicle.x + 11, 12, vehicle.z - 23);
+    target.set(vehicle.x, 1.5, vehicle.z - 0.7);
+    return;
+  }
   const distance = state.vehicleTier === 2 ? 19 : 13;
+  const orbit = state.screenshot === 'cab' ? 0.65 : state.player.yaw;
   position.set(
-    vehicle.x - Math.sin(vehicle.yaw) * distance,
+    vehicle.x - Math.sin(vehicle.yaw + orbit) * distance,
     state.vehicleTier === 2 ? 11 : 8,
-    vehicle.z + Math.cos(vehicle.yaw) * distance,
+    vehicle.z + Math.cos(vehicle.yaw + orbit) * distance,
   );
   target.set(vehicle.x + Math.sin(vehicle.yaw) * 3, 1.4, vehicle.z - Math.cos(vehicle.yaw) * 3);
 }

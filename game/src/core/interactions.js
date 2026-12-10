@@ -35,7 +35,8 @@ export function createWorldInteractions(state, catalog, camera, input, services)
     }
     services.effects.emit(result.x, 0.6, result.z, effectForTool(state.tool), 24);
     services.audio.play(toolSoundName(state.tool));
-    services.floating.add(result.text, result.x, 1.5, result.z);
+    const callout = state.tool === 2 ? 'IRRIGATED / 1 PLOT' : state.tool === 4 ? 'HARVEST / +' + result.amount + ' BU / $' + result.value + ' VALUE' : result.text;
+    services.floating.add(callout, result.x, 2, result.z);
     services.refresh();
   }
   function interact() {
@@ -69,7 +70,7 @@ export function contextHint(state) {
     fuel: '[E] REFUEL / $3 PER GAL',
     silo: state.driving ? '[E] UNLOAD GRAIN / [G] LEDGER' : '[E] OPEN GRANARY LEDGER',
     coop: '[E] COUNTRY CO-OP / SEEDS, TRADE & UPGRADES',
-    pen: '[E] FEED OR COLLECT / [6] FEED BUCKET',
+    pen: '[E] FEED OR COLLECT / [4] FEED BUCKET',
     machine: '[F] ENTER MACHINE / [V] CHANGE VIEW',
     field: '',
   };

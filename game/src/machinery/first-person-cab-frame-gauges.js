@@ -3,8 +3,8 @@ export function createPanoramicCabFrameGauges(camera, state, catalog) {
   root.name = 'Panoramic Cab / Clear Instrument Sightline';
   camera.add(root);
   const ivory = new THREE.MeshBasicMaterial({ color: 0xe2d5b2 });
-  const pine = new THREE.MeshBasicMaterial({ color: 0x213d34 });
-  const rubber = new THREE.MeshBasicMaterial({ color: 0x34493d });
+  const pine = new THREE.MeshBasicMaterial({ color: 0x4e3322 });
+  const rubber = new THREE.MeshBasicMaterial({ color: 0x3b3026 });
   const gold = new THREE.MeshBasicMaterial({ color: 0xcdb477 });
   const pillars = [];
   for (const side of [-1, 1]) {
@@ -93,27 +93,27 @@ export function panoramicGaugeReadings(state, catalog) {
 }
 
 export function drawPanoramicGauges(ctx, readings) {
-  ctx.fillStyle = '#102d26';
+  ctx.fillStyle = '#f7eed8';
   ctx.fillRect(0, 0, 1280, 256);
-  ctx.strokeStyle = '#dcb974';
+  ctx.strokeStyle = '#c5a474';
   ctx.lineWidth = 6;
   ctx.strokeRect(4, 4, 1272, 248);
   const columns = [28, 460, 735, 966];
   const labels = ['DIESEL / GAL', 'SPEED / MPH', 'CUT / ROWS', 'IMPLEMENT'];
   const values = [readings.diesel, String(readings.mph), String(readings.rows), readings.mode];
   for (let index = 0; index < columns.length; index += 1) {
-    ctx.fillStyle = '#c5d6ba';
+    ctx.fillStyle = '#66432c';
     ctx.font = 'bold 25px monospace';
     ctx.fillText(labels[index], columns[index], 48);
-    ctx.fillStyle = index === 0 ? '#ffe1a0' : '#f5f2d4';
+    ctx.fillStyle = index === 0 ? '#8b5a19' : '#2d1e14';
     ctx.font = index === 3 ? 'bold 43px monospace' : 'bold 67px monospace';
     ctx.fillText(values[index], columns[index], 130);
   }
-  ctx.fillStyle = '#4b6650';
+  ctx.fillStyle = '#d9c8a0';
   ctx.fillRect(28, 162, 1224, 18);
-  ctx.fillStyle = readings.fuelFraction < 0.2 ? '#db9364' : '#e5c375';
+  ctx.fillStyle = readings.fuelFraction < 0.2 ? '#aa4929' : '#d49a2a';
   ctx.fillRect(28, 162, 1224 * readings.fuelFraction, 18);
-  ctx.fillStyle = '#e2dec0';
+  ctx.fillStyle = '#4e3322';
   ctx.font = 'bold 27px monospace';
   ctx.fillText('GRAIN ' + readings.cargo + ' BU', 28, 225);
   ctx.fillText(readings.running ? 'HEADER ENGAGED / LIVE' : 'HEADER PARKED', 735, 225);
@@ -131,7 +131,7 @@ export function cabProjectedBounds(object, radius, camera) {
 }
 
 export function gaugeContrastPalette() {
-  return { background: '#102d26', numbers: '#ffe1a0', labels: '#c5d6ba', border: '#dcb974' };
+  return { background: '#f7eed8', numbers: '#2d1e14', labels: '#66432c', border: '#c5a474' };
 }
 
 export function auditCabSightline(camera) {

@@ -4,8 +4,8 @@ export function marketPrice(state, catalog, good) {
   if (!base) return 0;
   const seasonal = [1.0, 1.12, 1.25, 1.4][state.season];
   const wave = 1 + Math.sin(state.day * 1.7 + good.length) * 0.08;
-  const day = (state.day - 1) % 28 + 1;
-  const event = catalog.festivals.find((item) => item.day === day && item.good === good);
+  const day = (state.day - 1) % YEAR_DAYS + 1;
+  const event = catalog.festivals.find((item) => item.day === day && (item.good === good || item.good === 'all'));
   return Math.round(base * seasonal * wave * (event ? event.premium : 1));
 }
 
@@ -129,7 +129,7 @@ export function currentSeasonMultiplier(state) {
 export function marketPriceOutlook(state, catalog, good, days = 3) {
   return Array.from({ length: days }, (_, offset) => {
     const day = state.day + offset + 1;
-    const season = Math.floor((day - 1) / 7) % 4;
+    const season = Math.floor((day - 1) / SEASON_DAYS) % 4;
     const projected = { ...state, day, season };
     const price = marketPrice(projected, catalog, good);
     const current = marketPrice(state, catalog, good);
@@ -172,3 +172,4 @@ export function marketSaleTooltip(state, catalog, good) {
 
 import { formatMoney } from '../core/catalog.js';
 import { reservedContractStock } from './seasonal-market-contracts.js';
+import { SEASON_DAYS, YEAR_DAYS } from './calendar.js';

@@ -89,7 +89,7 @@ export function collectDairyProduce(state, capacity = 1200) {
 }
 
 export function breedHealthyHerd(state) {
-  if ((state.day - 1) % 7 !== 0 || state.lastBreedingDay === state.day) return [];
+  if ((state.day - 1) % SEASON_DAYS !== 0 || state.lastBreedingDay === state.day) return [];
   state.lastBreedingDay = state.day;
   const births = [];
   for (const kind of ['pig', 'cow', 'sheep']) {
@@ -143,6 +143,7 @@ export function dairyIncomeProjection(state, catalog) {
 }
 
 import { createAnimal } from './initialize.js';
+import { SEASON_DAYS } from './calendar.js';
 
 export function herdWelfareReport(state) {
   const animals = state.animals;

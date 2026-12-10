@@ -33,7 +33,7 @@ const caps: DossierCaps = {
 try {
   const dossier = buildDossier(out, caps);
   if (dossier.byteLength > Math.floor(1.38 * 1024 * 1024)) {
-    throw new Error('Delivery preflight: v2 dossier exceeds 1.38 MiB');
+    throw new Error('Delivery preflight: v3 dossier exceeds 1.38 MiB');
   }
   writeFileSync(
     join(out, 'dossier.json'),

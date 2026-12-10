@@ -2,22 +2,24 @@ export function createAcreCalendar(host, state, catalog) {
   const root = element('aside', 'acre-calendar glass', host);
   root.setAttribute('aria-label', 'Farm map and season calendar');
   root.innerHTML = `
-    <div class="mini-heading"><strong>HORIZON ACRES</strong><span id="map-acreage"></span></div>
+    <button class="map-toggle" data-action="map-toggle">${icon('land')} MAP <span id="map-acreage"></span></button>
+    <div class="mini-heading"><strong>HOMESTEAD MAP</strong><button data-action="map-toggle">CLOSE</button></div>
     <canvas id="farm-map" width="480" height="168" aria-label="Acre crop stage map"></canvas>
     <div class="map-legend"><span class="soil-dot">SOIL</span><span class="green-dot">GROWING</span><span class="gold-dot">RIPE</span></div>
-    <div class="calendar-heading"><b id="calendar-season"></b><span>7-DAY SEASON</span></div>
+    <div class="calendar-heading"><b id="calendar-season"></b><span>12-DAY SEASON</span></div>
     <div class="calendar-week" id="calendar-week"></div>
     <div class="festival-line" id="calendar-festival"></div>
     <div class="forecast-line" id="calendar-forecast"></div>
-    <button class="night-button" data-action="night">[N] SLEEP UNTIL TOMORROW <span>&gt;</span></button>`;
+    <button class="night-button" data-action="night">[L] SLEEP UNTIL TOMORROW <span>&gt;</span></button>`;
   const canvas = root.querySelector('canvas');
   const context = canvas.getContext('2d');
   let revision = -1;
   let previousDay = -1;
   function update() {
+    root.classList.toggle('expanded', Boolean(state.mapOpen));
     if (revision !== state.revision) {
       drawFarmMap(context, state, canvas.width, canvas.height);
-      root.querySelector('#map-acreage').textContent = state.acres.toFixed(1) + ' OWNED';
+      root.querySelector('#map-acreage').textContent = state.acres.toFixed(1) + ' AC';
       revision = state.revision;
     }
     if (previousDay !== state.day) {
@@ -39,7 +41,7 @@ export function createAcreCalendar(host, state, catalog) {
 
 export function drawFarmMap(context, state, width, height) {
   context.clearRect(0, 0, width, height);
-  context.fillStyle = '#183c32';
+  context.fillStyle = '#efe1c1';
   context.fillRect(0, 0, width, height);
   const margin = 9;
   const gap = 12;
@@ -59,7 +61,7 @@ export function drawFarmMap(context, state, width, height) {
     }
     context.font = 'bold 13px sans-serif';
     context.textAlign = 'center';
-    context.fillStyle = '#eee2ba';
+    context.fillStyle = '#4e3322';
     context.fillText(acre < state.acres ? 'ACRE ' + (acre + 1) : 'LOCKED', x + cellWidth / 2, y + rowHeight - 4);
   }
   const actor = state.driving ? state.vehicle : state.player;
@@ -93,7 +95,7 @@ export function mapStageColor(stage) {
 }
 
 export function calendarDaysRemaining(state) {
-  return 7 - (state.day - 1) % 7;
+  return SEASON_DAYS - (state.day - 1) % SEASON_DAYS;
 }
 
 export function acreMapSummary(state) {
@@ -114,7 +116,7 @@ export function seasonCalendarCaption(state, catalog) {
   return catalog.seasons[state.season] + ' / ' + days + ' DAYS LEFT';
 }
 
-import { element } from './topbar.js';
+import { element, icon } from './topbar.js';
 import { cropStage } from '../core/catalog.js';
-import { calendarWeek, upcomingFestival } from '../simulation/calendar.js';
+import { calendarWeek, upcomingFestival, SEASON_DAYS } from '../simulation/calendar.js';
 import { weatherForecast } from '../simulation/weather.js';

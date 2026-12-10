@@ -1,6 +1,8 @@
 export function createGameState(seed = 1210) {
   return {
     version: 1,
+    seasonDays: 12,
+    mapOpen: false,
     seed: seed >>> 0,
     randomState: seed >>> 0,
     started: false,

@@ -1,5 +1,6 @@
 export function createFirstPersonTools(camera, state) {
   const root = new THREE.Group();
+  root.name = 'First Person Block Hands and Tool';
   camera.add(root);
   const hands = new THREE.Group();
   root.add(hands);
@@ -7,6 +8,7 @@ export function createFirstPersonTools(camera, state) {
   const cuff = material(0xbaa16a);
   for (const side of [-1, 1]) {
     const hand = box(hands, 0.11, 0.11, 0.12, skin, side * 0.1, -0.23, -0.9);
+    hand.name = side < 0 ? 'Left Block Hand' : 'Right Block Hand';
     hand.rotation.z = side * -0.2;
     box(hands, 0.12, 0.045, 0.1, cuff, side * 0.1, -0.29, -0.88);
   }

@@ -18,10 +18,13 @@ export function cabEyePosition(state) {
 
 export function cabLookTarget(state) {
   const eye = cabEyePosition(state);
+  const yaw = state.vehicle.yaw + state.player.yaw;
+  const pitch = -0.28 + state.player.pitch;
+  const distance = Math.cos(pitch) * 25;
   return {
-    x: eye.x + Math.sin(state.vehicle.yaw) * 25,
-    y: -3,
-    z: eye.z - Math.cos(state.vehicle.yaw) * 25,
+    x: eye.x + Math.sin(yaw) * distance,
+    y: eye.y + Math.sin(pitch) * 25,
+    z: eye.z - Math.cos(yaw) * distance,
   };
 }
 

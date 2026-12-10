@@ -53,12 +53,15 @@ export function toggleDriving(state) {
     state.player.x = state.vehicle.x + Math.cos(state.vehicle.yaw) * 4;
     state.player.z = state.vehicle.z + Math.sin(state.vehicle.yaw) * 4;
     state.player.yaw = state.vehicle.yaw;
+    state.player.pitch = -0.35;
     return { ok: true, text: 'On foot / [V] change view' };
   }
   const distance = Math.hypot(state.player.x - state.vehicle.x, state.player.z - state.vehicle.z);
   if (distance > 7) return { ok: false, text: 'Walk closer to your machine [F]' };
   state.driving = true;
   state.working = false;
+  state.player.yaw = 0;
+  state.player.pitch = 0;
   return { ok: true, text: 'Engine ready / [SPACE] work / [1-4] implements' };
 }
 

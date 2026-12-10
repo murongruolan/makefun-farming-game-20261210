@@ -56,6 +56,7 @@ export function savePayload(state) {
 export function validSave(data) {
   if (!data || data.version !== 1) return false;
   if (!Number.isInteger(data.day) || data.day < 1) return false;
+  if (data.seasonDays !== undefined && data.seasonDays !== SEASON_DAYS) return false;
   if (!Number.isInteger(data.acres) || data.acres < 3 || data.acres > 9) return false;
   if (!Number.isFinite(data.money) || data.money < 0) return false;
   if (!Number.isFinite(data.diesel) || data.diesel < 0 || data.diesel > 140) return false;
@@ -100,6 +101,23 @@ export function restoreSave(state, data) {
   if (!validSave(data)) return false;
   const seed = state.seed;
   Object.assign(state, structuredClone(data));
+  if (data.seasonDays !== SEASON_DAYS) {
+    // Preserve the old season and its elapsed days without losing farm assets.
+    const migrateDay = (day) => Math.floor((day - 1) / 7) * SEASON_DAYS + (day - 1) % 7 + 1;
+    state.day = migrateDay(data.day);
+    state.ledger.forEach((entry) => { entry.day = migrateDay(entry.day); });
+    if (state.lastBreedingDay > 0) state.lastBreedingDay = migrateDay(state.lastBreedingDay);
+    state.cells.forEach((cell) => {
+      cell.rotationHistory?.forEach((entry) => { entry.day = migrateDay(entry.day); });
+    });
+    state.contracts?.forEach((contract) => {
+      contract.opened = migrateDay(contract.opened);
+      contract.deadline = Math.floor((contract.deadline - 1) / 7) * SEASON_DAYS + SEASON_DAYS;
+      if (contract.completedDay) contract.completedDay = migrateDay(contract.completedDay);
+    });
+  }
+  state.seasonDays = SEASON_DAYS;
+  state.season = Math.floor((state.day - 1) / SEASON_DAYS) % 4;
   state.inventory.wool ??= 0;
   state.contracts ??= [];
   state.trough ??= 0;
@@ -165,3 +183,5 @@ function validContractExtension(data) {
   }
   return true;
 }
+
+import { SEASON_DAYS } from '../simulation/calendar.js';

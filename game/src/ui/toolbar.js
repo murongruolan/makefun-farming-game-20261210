@@ -13,6 +13,7 @@ export function createAdaptiveToolbar(host, state, catalog) {
       state.selectedCrop,
       state.revision,
       Math.floor(state.diesel),
+      Math.round(state.vehicle.velocity * 2.237),
     ].join('|');
     if (next === signature) return;
     signature = next;
@@ -24,36 +25,31 @@ export function createAdaptiveToolbar(host, state, catalog) {
 }
 
 function walkingMarkup(state, catalog) {
-  const toolIcons = ['hoe', 'seed', 'water', 'shovel', 'sickle', 'bucket'];
+  const tools = [[0, 'hoe', 'Hoe'], [2, 'water', 'Water'], [4, 'sickle', 'Sickle'], [5, 'bucket', 'Feed']];
+  const value = granaryInventory(state, catalog).value;
   return `
-    <div class="toolbar-heading"><strong>FIELD KIT</strong><span>[1-6] TOOLS / [V] ${state.firstPerson ? '1P' : '3P'}</span></div>
-    <div class="tool-slots">
-      ${catalog.tools.map((name, index) => `
-        <button class="tool-slot ${state.tool === index ? 'selected' : ''}" data-action="tool" data-value="${index}" aria-label="${name}" aria-pressed="${state.tool === index}">
-          <kbd>${index + 1}</kbd>${icon(toolIcons[index])}<span>${name.toUpperCase()}</span>
-        </button>`).join('')}
-    </div>
-    <div class="inventory-row">
-      <button data-action="crop" class="seed-selector">${icon('seed')}<span>${state.selectedCrop.toUpperCase()} <b>${state.seeds[state.selectedCrop]}</b><small>CLICK TO CYCLE SEEDS</small></span></button>
-      <div>${icon('wheat')}<span>HARVEST <b>${grainCount(state, catalog)} BU</b><small>STORED IN GRANARY</small></span></div>
-    </div>
-    <div class="toolbar-actions">
-      <button data-action="shop">[B] CO-OP</button>
-      <button data-action="granary">[G] GRANARY</button>
-      <button data-action="drive">[F] DRIVE</button>
-    </div>`;
+    <section class="dock-group tools-group"><div class="dock-label">TOOLS <button data-action="view">[V] ${state.firstPerson ? '1P HANDS' : '3P FARMER'}</button></div>
+      <div class="dock-items">${tools.map(([index, symbol, name], hotkey) => `<button class="tool-slot ${state.tool === index ? 'selected' : ''}" data-action="tool" data-value="${index}" aria-pressed="${state.tool === index}" title="${name}"><kbd>${hotkey + 1}</kbd>${icon(symbol)}<span>${name}</span></button>`).join('')}
+      <button class="tool-slot" data-action="drive" title="Board nearby tractor [F] / [5]"><kbd>5</kbd>${icon('tractor')}<span>Key</span></button>
+      <button class="tool-slot ${state.tool === 3 ? 'selected' : ''}" data-action="tool" data-value="3" title="Fertilizer [6] / +50% growth and yield"><kbd>6</kbd>${icon('shovel')}<span>Fert.</span></button></div>
+    </section>
+    <section class="dock-group seeds-group"><div class="dock-label">SEEDS <button data-action="crop" title="Cycle all five crops">CYCLE / TURNIP ${state.seeds.turnip}</button></div>
+      <div class="dock-items">${['wheat', 'corn', 'pumpkin', 'strawberry'].map((key) => `<button class="seed-pouch ${key} ${state.selectedCrop === key && state.tool === 1 ? 'selected' : ''}" data-action="seed-select" data-value="${key}" aria-label="Sow ${key}">${icon('seed')}<span>${key === 'strawberry' ? 'BERRY' : key.toUpperCase()}<b>${state.seeds[key]}</b></span></button>`).join('')}</div>
+    </section>
+    <section class="dock-group harvest-group"><div class="dock-label">HARVEST & BARN <b>${formatMoney(value)} VALUE</b></div>
+      <div class="dock-items harvest-items"><button data-action="granary">${icon('wheat')}<span><b>${grainCount(state, catalog)} BU</b>HARVEST</span></button><button data-action="collect">${icon('egg')}<span><b>${state.inventory.eggs}</b>EGGS</span></button><button data-action="granary">${icon('produce')}<span><b>${state.inventory.meat}</b>PORK</span></button></div>
+    </section>`;
 }
 
 function machineMarkup(state, catalog) {
   const spec = catalog.machines[state.vehicleTier];
   const requirements = implementRequirements(state, catalog);
   return `
-    <div class="toolbar-heading"><strong>${spec.name}</strong><button data-action="view">[V] ${state.firstPerson ? '1P CAB' : '3P CHASE'}</button></div>
+    <section class="vehicle-name"><small>YOUR DIESEL WORKHORSE</small><strong>${spec.name}</strong><button data-action="view">[V] ${state.firstPerson ? '3P CHASE' : '1P CAB'} &gt;</button></section>
     <div class="machine-modes">
       ${catalog.modes.map((name, index) => `<button class="${state.mode === index ? 'selected' : ''}" data-action="mode" data-value="${index}"><kbd>${index + 1}</kbd>${name}</button>`).join('')}
     </div>
-    <div class="machine-status"><b>${spec.width} ROWS / ${spec.width * 2} FT SWATH</b><span>${requirements.resource}</span></div>
-    <div class="fuel-row">${icon('fuel')}<span>DIESEL <b>${state.diesel.toFixed(1)} / ${spec.tank} GAL</b></span><div class="meter"><i style="width:${percent(state.diesel / spec.tank)}"></i></div></div>
+    <div class="machine-readings"><span><b>${Math.round(Math.abs(state.vehicle.velocity) * 2.237)} MPH</b>SPEED</span><span><b>${spec.width} ROWS</b>CUT SWATH</span><span><b>${state.diesel.toFixed(1)} GAL</b>DIESEL</span><div class="meter"><i style="width:${percent(state.diesel / spec.tank)}"></i></div><small>${requirements.resource}</small></div>
     <div class="toolbar-actions">
       <button class="${state.working ? 'selected' : ''}" data-action="work">[SPACE] ${state.working ? 'WORKING' : 'ENGAGE'}</button>
       <button data-action="shop">[B] SUPPLIES</button>
@@ -63,20 +59,14 @@ function machineMarkup(state, catalog) {
 
 export function createFieldIdentity(host) {
   const root = element('section', 'field-identity', host);
-  root.innerHTML = `
-    <div class="eyebrow">AN ORIGINAL FARMING SIMULATION</div>
-    <h1>HARVEST<br><span>HORIZON</span><sup>3D</sup></h1>
-    <p>SMALL BEGINNINGS. WIDE OPEN POSSIBILITIES.</p>`;
+  root.hidden = true;
   return root;
 }
 
 export function createFarmObjective(host, state) {
   const root = element('section', 'farm-objective glass', host);
   root.innerHTML = `
-    <span class="eyebrow">YOUR FIRST SEASON</span>
-    <strong>GOLD IS READY TO GATHER</strong>
-    <p>Harvest ripe wheat. Trade it for tomorrow.</p>
-    <div><span class="objective-dot"></span><b id="objective-progress">0 / 12 BU</b><span>FIRST HARVEST</span></div>`;
+    <span class="objective-dot"></span><span>FIRST HARVEST</span><b id="objective-progress">0 / 12 BU</b><button data-action="almanac">PLAN YOUR SEASON &gt;</button>`;
   function update() {
     const done = Math.min(12, state.lifetime.harvested);
     root.querySelector('#objective-progress').textContent = done + ' / 12 BU';
@@ -124,3 +114,9 @@ export function toolbarFuelWarning(state, catalog) {
 
 import { element, icon, grainCount, percent } from './topbar.js';
 import { implementRequirements } from '../machinery/implements.js';
+import { formatMoney } from '../core/catalog.js';
+import { granaryInventory } from '../simulation/granary.js';
+
+export function walkingToolHotkeys() {
+  return [0, 2, 4, 5, -1, 3];
+}

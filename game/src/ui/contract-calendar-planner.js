@@ -98,11 +98,11 @@ export function contractButtonState(state, contract) {
 }
 
 export function futureSeasonLabel(day, catalog) {
-  return catalog.seasons[Math.floor((day - 1) / 7) % 4];
+  return catalog.seasons[Math.floor((day - 1) / SEASON_DAYS) % 4];
 }
 
 export function contractCalendarDays(state) {
-  return Array.from({ length: 7 }, (_, offset) => {
+  return Array.from({ length: SEASON_DAYS }, (_, offset) => {
     const day = state.day + offset;
     const orders = availableContracts(state).filter((contract) => contract.deadline === day);
     return { day, deadlines: orders.map((contract) => contract.name), urgent: orders.length > 0 };
@@ -113,7 +113,7 @@ export function plannerForecastRisk(state) {
   const forecast = weatherForecast(state, 3);
   return {
     rainyDays: forecast.filter((day) => day.weather === 'Rain').length,
-    nextSeasonIn: 7 - (state.day - 1) % 7,
+    nextSeasonIn: SEASON_DAYS - (state.day - 1) % SEASON_DAYS,
     snowExpected: forecast.some((day) => day.weather === 'Snow'),
   };
 }
@@ -166,3 +166,4 @@ import { synchronizeSeasonalContracts, availableContracts, contractProgress, con
 import { rotationReport } from '../simulation/soil-crop-rotation-bonus.js';
 import { waterPlanningLabel, installGreenhouse } from '../simulation/weather-soil-hydrology.js';
 import { fillFeedTrough } from '../simulation/livestock-breeding-dairy.js';
+import { SEASON_DAYS } from '../simulation/calendar.js';

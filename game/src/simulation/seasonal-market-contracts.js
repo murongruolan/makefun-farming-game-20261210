@@ -1,6 +1,6 @@
 export function synchronizeSeasonalContracts(state, catalog) {
   state.contracts ??= [];
-  const cycle = Math.floor((state.day - 1) / 7);
+  const cycle = Math.floor((state.day - 1) / SEASON_DAYS);
   for (const contract of state.contracts) {
     if (['accepted', 'offered'].includes(contract.status) && state.day > contract.deadline) {
       contract.status = 'expired';
@@ -10,18 +10,18 @@ export function synchronizeSeasonalContracts(state, catalog) {
   if (!state.contracts.some((contract) => contract.id.startsWith(cycleId))) {
     const definitions = seasonalContractDefinitions(state.season);
     definitions.forEach((definition, index) => {
-      const deadline = cycle * 7 + 7;
+      const deadline = cycle * SEASON_DAYS + SEASON_DAYS;
       state.contracts.push({
         ...definition,
         id: cycleId + index,
         deadline,
-        opened: cycle * 7 + 1,
+        opened: cycle * SEASON_DAYS + 1,
         status: state.day <= deadline ? 'offered' : 'expired',
         unitPrice: Math.round(contractBasePrice(catalog, definition.good) * 1.35),
       });
     });
   }
-  state.contracts = state.contracts.filter((contract) => contract.deadline >= state.day - 28);
+  state.contracts = state.contracts.filter((contract) => contract.deadline >= state.day - YEAR_DAYS);
   return availableContracts(state);
 }
 
@@ -177,3 +177,5 @@ export function releaseSeasonalContract(state, catalog, id) {
     text: 'ORDER RELEASED / STOCK AVAILABLE FOR MARKET SALE',
   };
 }
+
+import { SEASON_DAYS, YEAR_DAYS } from './calendar.js';

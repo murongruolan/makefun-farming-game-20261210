@@ -12,6 +12,7 @@ export function bootHarvestHorizon() {
   const terrain = createAcreTerrain(world.scene, state);
   const crops = createCropGeometryLibrary(world.scene, state);
   const buildings = buildFarmsteadBuildings(world.scene);
+  const lanterns = createHomesteadLanterns(world.scene, state);
   const valley = createValleyCreekBridgeOrchard(world.scene, state), life = createAmbientWildlifeFarmLife(world.scene, state, buildings);
   const livestock = createLivestockModels(world.scene, state);
   const coop = createCountryCoop(world.scene);
@@ -23,8 +24,7 @@ export function bootHarvestHorizon() {
   const hands = createFirstPersonTools(world.camera, state);
   const farmerCamera = createFarmerCamera(world.scene, world.camera, state);
   const supplies = createMachineSupplyStation(world.scene, state);
-  const audio = createToolAudio();
-  const engine = createDieselEngineAudio(audio, state, catalog);
+  const audio = createToolAudio(), engine = createDieselEngineAudio(audio, state, catalog);
   const ambience = createCountryAmbience(audio, state);
   const weatherAudio = createSeasonalWeatherAmbience(audio, state);
   const storage = createSaveStorage(safeStorage());
@@ -37,15 +37,14 @@ export function bootHarvestHorizon() {
   const objective = createFarmObjective(host, state);
   const guide = createOpeningGuide(host, state, storage);
   const help = createHelpPanel(host, state);
-  const market = createCoopMarket(host, state, catalog);
+  const market = createCoopMarket(host, state, catalog), almanac = createHomesteadAlmanac(host, state, catalog);
   const ledger = createGranaryLedger(host, state, catalog);
   const floating = createWorldFloatingLayer(host, world.camera, state);
   const prompt = createContextPrompt(host, state, catalog);
   createUtilityButtons(host);
   const director = createScreenshotDirector(host, state, catalog, effects, floating);
   const telemetry = createFarmTelemetryDiagnostics(state, catalog, { valley, life, indicators, cab, chaff, planner, badge, weatherAudio });
-  let renderedRevision = -1;
-  let controls, interactions;
+  let renderedRevision = -1, controls, interactions;
   function refresh() {
     if (renderedRevision !== state.revision) {
       terrain.sync();
@@ -54,8 +53,8 @@ export function bootHarvestHorizon() {
       livestock.sync();
       renderedRevision = state.revision;
     }
-    [topbar, minimap, toolbar, guide, help, market, ledger, objective, planner, badge].forEach((view) => view.update());
-    identity.hidden = state.driving || state.firstPerson || Boolean(state.panel);
+    [topbar, minimap, toolbar, guide, help, market, almanac, ledger, objective, planner, badge].forEach((view) => view.update());
+    identity.hidden = true;
     host.classList.toggle('has-modal', Boolean(state.panel));
     host.classList.toggle('is-driving', state.driving);
   }
@@ -113,6 +112,7 @@ export function bootHarvestHorizon() {
   function render(alpha, delta) {
     farmerCamera.update(delta);
     buildings.update(state.totalTime);
+    lanterns.update(state.totalTime);
     valley.update(state.totalTime);
     life.update(state.totalTime);
     indicators.update(state.totalTime);
@@ -137,7 +137,7 @@ export function bootHarvestHorizon() {
   loop.start();
   document.body.dataset.ready = 'true';
   return {
-    state, catalog, world, loop, refresh, bindings, controls, interactions, snapshots, telemetry,
+    state, catalog, world, loop, refresh, bindings, controls, interactions, snapshots, telemetry, farmerCamera, lanterns, hands, cab, fleet,
     diagnostics() {
       return {
         ...telemetry.report(), valid: assertState(state), webgl: rendererDiagnostics(world),
@@ -150,10 +150,11 @@ export function bootHarvestHorizon() {
 }
 
 import { createSunnyWorld, updateSky, rendererDiagnostics } from './world/sky.js';
+import { createHomesteadAlmanac } from './ui/almanac.js';
 import { createMachineFleet } from './machinery/models.js';
 import { initializeFarm } from './simulation/initialize.js';
-import { createToolAudio } from './audio/tools.js';
-import { createTopStatusBar } from './ui/topbar.js';
+import { createHomesteadLanterns } from './world/homestead-lanterns.js';
+import { createToolAudio } from './audio/tools.js'; import { createTopStatusBar } from './ui/topbar.js';
 import { createGameState, assertState } from './core/state.js';
 import { createValleyCreekBridgeOrchard } from './world/valley-creek-bridge-orchard.js';
 import { panoramicGaugeReadings } from './machinery/first-person-cab-frame-gauges.js';
@@ -166,8 +167,7 @@ import { createImplementParticlesChaff } from './machinery/implement-particles-c
 import { initializeCropRotation } from './simulation/soil-crop-rotation-bonus.js';
 import { createMachineryFleetStatusBadge } from './ui/machinery-fleet-status-badge.js';
 import { createAmbientWildlifeFarmLife } from './world/ambient-wildlife-farm-life.js';
-import { dairyIncomeProjection } from './simulation/livestock-breeding-dairy.js';
-import { hydrologyReport } from './simulation/weather-soil-hydrology.js';
+import { dairyIncomeProjection } from './simulation/livestock-breeding-dairy.js'; import { hydrologyReport } from './simulation/weather-soil-hydrology.js';
 import { createAcreTerrain } from './world/terrain.js';
 import { advanceVehicle, advanceWalking } from './machinery/physics.js';
 import { advanceCropGrowth } from './simulation/crops.js';

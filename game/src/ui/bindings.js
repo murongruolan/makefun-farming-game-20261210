@@ -24,10 +24,15 @@ export function bindHudActions(host, state, catalog, services) {
       state.revision += 1;
     }
     if (name === 'mode') selectImplement(state, Number(value));
+    if (name === 'seed-select' && catalog.crops[value]) {
+      state.selectedCrop = value; state.tool = 1; state.revision += 1;
+    }
+    if (name === 'map-toggle') { state.mapOpen = !state.mapOpen; state.revision += 1; }
     if (name === 'crop') {
       const crops = Object.keys(catalog.crops);
       const index = crops.indexOf(state.selectedCrop);
       state.selectedCrop = crops[(index + 1) % crops.length];
+      state.tool = 1;
       state.revision += 1;
       announce(state, 'Selected ' + state.selectedCrop.toUpperCase() + ' seeds');
     }
@@ -42,6 +47,7 @@ export function bindHudActions(host, state, catalog, services) {
       services.camera.snap();
     }
     if (name === 'shop') togglePanel(state, 'shop');
+    if (name === 'almanac') togglePanel(state, 'almanac');
     if (name === 'granary') togglePanel(state, 'granary');
     if (name === 'help') togglePanel(state, 'help');
     if (name === 'close') closePanel(state);
@@ -102,6 +108,7 @@ export function createUtilityButtons(host) {
   root.setAttribute('aria-label', 'Game utilities');
   root.innerHTML = `
     <button data-action="help" title="Field notes [H]">?</button>
+    <button data-action="night" title="Sleep and advance day [L]">[L] SLEEP</button>
     <button data-action="mute" title="Toggle sound [M]">${icon('sound')}</button>
     <button data-action="save" title="Save locally">SAVE</button>
     <button data-action="export" title="Export farm snapshot">EXPORT</button>

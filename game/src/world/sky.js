@@ -15,7 +15,7 @@ export function createSunnyWorld(canvas) {
   camera.lookAt(-2, 0, 0);
   const ambient = new THREE.HemisphereLight(0xe1f1ff, 0x9c864c, 2.2);
   scene.add(ambient);
-  const sun = new THREE.DirectionalLight(0xffdda1, 3.1);
+  const sun = new THREE.DirectionalLight(0xfff0cc, 3.1);
   sun.position.set(-32, 48, 25);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -109,7 +109,7 @@ export function cylinder(parent, radius, height, color, x = 0, y = 0, z = 0, seg
   return mesh;
 }
 
-export function label(parent, text, x, y, z, width = 5, background = '#193c32') {
+export function label(parent, text, x, y, z, width = 5, background = '#66432c') {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 96;
@@ -144,7 +144,9 @@ export function beamBetween(parent, start, end, width, color) {
 export function updateSky(world, delta, state) {
   world.sky.position.copy(world.camera.position);
   world.clouds.position.x = Math.sin(state.totalTime * 0.012) * 5;
-  const daylight = state.minute > 1140 ? 0.75 : 1;
+  const daylight = state.minute > 1020 ? 0.78 : 1;
+  const dusk = state.weather === 'Golden Dusk' || state.minute >= 1020;
+  world.ambient.intensity = dusk ? 1.55 : 2.2;
   world.sun.intensity = world.sun.userData.intensity * daylight || 3.1;
 }
 

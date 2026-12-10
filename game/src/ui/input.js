@@ -11,7 +11,7 @@ export function createUnifiedInput(canvas, state, dispatch) {
       trapModalFocus(event);
       return;
     }
-    const supported = ['Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyV', 'KeyB', 'KeyG', 'KeyN', 'KeyE', 'KeyH', 'KeyM', 'Escape', 'BracketLeft', 'BracketRight', 'Digit0', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'];
+    const supported = ['Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyV', 'KeyB', 'KeyG', 'KeyN', 'KeyL', 'KeyE', 'KeyH', 'KeyM', 'Escape', 'BracketLeft', 'BracketRight', 'Digit0', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'];
     if (supported.includes(event.code)) event.preventDefault();
     keys.add(event.code);
     if (event.repeat) return;
@@ -29,7 +29,8 @@ export function createUnifiedInput(canvas, state, dispatch) {
       KeyV: 'view',
       KeyB: 'shop',
       KeyG: 'granary',
-      KeyN: 'night',
+      KeyN: 'almanac',
+      KeyL: 'night',
       KeyE: 'interact',
       KeyH: 'help',
       KeyM: 'mute',
@@ -40,7 +41,8 @@ export function createUnifiedInput(canvas, state, dispatch) {
     if (/^Digit[1-6]$/.test(event.code)) {
       const number = Number(event.code.slice(-1)) - 1;
       if (state.driving && number < 4) dispatch('mode', String(number));
-      else if (!state.driving) dispatch('tool', String(number));
+      else if (!state.driving && number === 4) dispatch('drive');
+      else if (!state.driving) dispatch('tool', String(walkingToolHotkeys()[number]));
     }
     if (event.code === 'Digit0') dispatch('speed', '0');
     if (event.code === 'BracketLeft' || event.code === 'BracketRight') {
@@ -74,7 +76,7 @@ export function createUnifiedInput(canvas, state, dispatch) {
   bind(canvas, 'mousedown', (event) => {
     if (event.button === 2) pointer.right = true;
     if (event.button !== 0 || !state.started || state.panel) return;
-    if (state.firstPerson && !state.driving && document.pointerLockElement !== canvas) {
+    if (state.firstPerson && document.pointerLockElement !== canvas) {
       const promise = canvas.requestPointerLock?.();
       promise?.catch?.(() => {});
     }
@@ -122,3 +124,5 @@ export function trapModalFocus(event) {
   buttons[next].focus();
   event.preventDefault();
 }
+
+import { walkingToolHotkeys } from './toolbar.js';

@@ -24,7 +24,7 @@ export function weatherForecast(state, count = 3) {
   const days = [];
   for (let offset = 1; offset <= count; offset += 1) {
     const day = state.day + offset;
-    const season = Math.floor((day - 1) / 7) % 4;
+    const season = Math.floor((day - 1) / SEASON_DAYS) % 4;
     days.push({
       day,
       label: ['TOMORROW', '+2 DAYS', '+3 DAYS'][offset - 1] || '+' + offset,
@@ -41,7 +41,7 @@ export function weatherPalette(state) {
       leaves: 0x67964b,
       sky: 0x318bda,
       fog: 0x8dbfe8,
-      sun: 0xffdda1,
+      sun: 0xfff0cc,
       intensity: 3.1,
     },
     {
@@ -49,7 +49,7 @@ export function weatherPalette(state) {
       leaves: 0x538043,
       sky: 0x277dcd,
       fog: 0x86b9e4,
-      sun: 0xffd080,
+      sun: 0xffedbe,
       intensity: 3.4,
     },
     {
@@ -98,7 +98,7 @@ export function weatherPlanningAdvice(state) {
     return { action: 'SAVE FUEL', detail: 'Rain will irrigate your owned fields tomorrow.' };
   }
   if (state.season === 3) {
-    return { action: 'MAINTAIN LIVESTOCK', detail: 'Keep a seven-day feed reserve for winter.' };
+    return { action: 'MAINTAIN LIVESTOCK', detail: 'Keep a twelve-day feed reserve for winter.' };
   }
   if (state.weather === 'Sunny') {
     return { action: 'CHECK SOIL', detail: 'Water young crops before the next overnight step.' };
@@ -122,3 +122,4 @@ export function dailyWeatherBudget(state) {
 }
 
 import { advanceSoilHydrology } from './weather-soil-hydrology.js';
+import { SEASON_DAYS } from './calendar.js';

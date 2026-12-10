@@ -12,18 +12,18 @@ export function createOpeningGuide(host, state, storage) {
         ${openingAssetLabels(state).map((label) => `<span>${label}</span>`).join('')}
       </div>
       <div class="intro-features">
-        <article>${icon('sun')}<b>FOLLOW THE SEASONS</b><p>Seven-day seasons. Living weather. Let the rain water your fields, then plan for premium market days.</p></article>
+        <article>${icon('sun')}<b>FOLLOW THE SEASONS</b><p>Twelve-day seasons. Living weather. Check your almanac, let rain water the crops, and plan for the Harvest Fair.</p></article>
         <article>${icon('barn')}<b>BUILD A LIVELIHOOD</b><p>Start with $100, 3 acres, a pig and a hen. Harvest, feed, trade and invest in your next acre.</p></article>
         <article>${icon('tractor')}<b>WORK THE HORIZON</b><p>Seed, fertilize, irrigate and harvest. Grow from a two-row workhorse to an eight-row terra-crawler.</p></article>
       </div>
       <div class="key-guide">
         <span><kbd>W A S D</kbd> MOVE</span>
         <span><kbd>MOUSE</kbd> AIM / CLICK WORK</span>
-        <span><kbd>1 - 6</kbd> TOOLS</span>
+        <span><kbd>1 - 4 / 6</kbd> TOOLS / FERTILIZE</span>
         <span><kbd>F</kbd> ENTER / EXIT MACHINE</span>
         <span><kbd>V</kbd> 1P / 3P VIEW</span>
         <span><kbd>B / G</kbd> CO-OP / GRANARY</span>
-        <span><kbd>N</kbd> NEXT DAY</span>
+        <span><kbd>N / L</kbd> ALMANAC / SLEEP</span>
         <span><kbd>ESC</kbd> CLOSE / PAUSE</span>
       </div>
       <div class="intro-start"><button data-action="start" class="primary">[SPACE] START FARMING <span>&gt;</span></button><small>RIPE WHEAT IS WAITING IN ACRE 3</small></div>
@@ -45,7 +45,7 @@ export function startFarming(state, audio) {
   state.started = true;
   state.panel = null;
   audio.unlock();
-  announce(state, 'Welcome home. Ripe wheat in Acre 3 / [5] SICKLE');
+  announce(state, 'Welcome home. Ripe wheat in Acre 3 / [3] SICKLE');
   return true;
 }
 
@@ -92,7 +92,8 @@ export function helpKeyLabels() {
     vehicle: 'F',
     shop: 'B',
     granary: 'G',
-    sleep: 'N',
+    almanac: 'N',
+    sleep: 'L',
     help: 'H',
     mute: 'M',
   };
