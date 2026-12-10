@@ -1,4 +1,4 @@
-import { cropStage } from '../core/catalog.js';
+import { cropStage, FIELD } from '../core/catalog.js';
 import { canPlant, evaporateSoil } from './weather.js';
 
 export function applyFarmTool(state, catalog, cell, tool = state.tool) {
@@ -46,6 +46,21 @@ export function rotationBonus(cell, crop) {
   return cell.nitrogen >= .3 && (cell.fallow >= 1 || (cell.lastCrop && family(cell.lastCrop) !== family(crop))) ? 1.25 : 1;
 }
 
+export function aimedCluster(state, cell) {
+  if (!cell?.unlocked) return [];
+  const row = Math.min(cell.row, FIELD.rows - 2), col = Math.min(cell.col, FIELD.cols - 2);
+  const first = cell.acre * FIELD.rows * FIELD.cols + row * FIELD.cols + col;
+  return [first, first + 1, first + FIELD.cols, first + FIELD.cols + 1].map(i => state.cells[i]);
+}
+
+export function applyHandTool(state, catalog, cell) {
+  const cells = aimedCluster(state, cell), results = cells.map(c => applyFarmTool(state, catalog, c));
+  const done = results.filter(r => r.ok), amount = done.reduce((n, r) => n + (r.amount || 0), 0);
+  if (!done.length) return results[0] || { ok: false, reason: 'Aim at an owned soil tile' };
+  const text = amount ? 'HARVEST +' + amount + ' BU' : ['TILLED', 'SOWN', 'IRRIGATED', 'NOURISHED'][state.tool] + ' / ' + done.length + ' PLOTS';
+  return { ok: true, text, amount, count: done.length, x: cell.x, z: cell.z, plots: done };
+}
+
 export function cropYield(cell, crop) {
   return Math.round(crop.yield * (cell.fertility ? 1.5 : 1) * (cell.rotationBonus || 1));
 }
@@ -70,7 +85,7 @@ export function advanceCropGrowth(state, catalog, days) {
   if (changed) state.revision++;
 }
 
-export function nearestCell(state, x, z, radius = 2.7) {
+export function nearestCell(state, x, z, radius = FIELD.pitch * .72) {
   let best = null, distance = radius;
   for (const cell of state.cells) {
     const d = Math.hypot(cell.x - x, cell.z - z);

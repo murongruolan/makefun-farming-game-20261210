@@ -1,5 +1,7 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { randomUnit } from '../core/state.js';
+import { aimedCluster } from '../simulation/crops.js';
+import { FIELD } from '../core/catalog.js';
 
 export function createFieldEffects(scene, state) {
   const capacity = 480, particles = [], dummy = new THREE.Object3D();
@@ -7,10 +9,8 @@ export function createFieldEffects(scene, state) {
   mesh.frustumCulled = false; scene.add(mesh);
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.78, 2, 48), new THREE.MeshBasicMaterial({ color: 0xffd66c, side: THREE.DoubleSide, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = .3; scene.add(ring);
-  const square = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([
-    new THREE.Vector3(-1.83, 0, -1.83), new THREE.Vector3(1.83, 0, -1.83),
-    new THREE.Vector3(1.83, 0, 1.83), new THREE.Vector3(-1.83, 0, 1.83),
-  ]), new THREE.LineBasicMaterial({ color: 0xffdf77 }));
+  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => new THREE.Vector3(x * 1.83, 0, z * 1.83));
+  const square = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(corners), new THREE.LineBasicMaterial({ color: 0xffdf77 }));
   scene.add(square);
   const arc = new THREE.Mesh(new THREE.TorusGeometry(1.3, .045, 4, 24, Math.PI * .8), new THREE.MeshBasicMaterial({ color: 0xffebae, transparent: true, opacity: .8 }));
   arc.rotation.x = -Math.PI / 2; scene.add(arc);
@@ -25,7 +25,13 @@ export function createFieldEffects(scene, state) {
   function update(delta) {
     const cell = state.cells[state.aim], target = state.aimObject || cell;
     ring.visible = square.visible = Boolean(target && !state.panel);
-    if (target) { ring.position.set(target.x, .32, target.z); square.position.set(target.x, .34, target.z); }
+    if (target) {
+      const cluster = cell && !state.driving ? aimedCluster(state, cell) : [];
+      const last = cluster[3], first = cluster[0];
+      square.position.set(last ? (last.x + first.x) / 2 : target.x, .34, last ? (last.z + first.z) / 2 : target.z);
+      square.scale.setScalar(last ? FIELD.pitch / 1.83 : FIELD.pitch / 3.66);
+      ring.position.set(target.x, .32, target.z);
+    }
     arc.visible = Boolean(cell && state.player.swing > 0 && !state.driving);
     if (cell) { arc.position.set(cell.x, .5, cell.z); arc.rotation.z = state.player.swing * 3; }
     mesh.count = 0;

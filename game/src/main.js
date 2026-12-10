@@ -3,7 +3,6 @@ import { advanceCalendar, finishDay } from './simulation/calendar.js';
 import { updateWeather, beginDayWeather } from './simulation/weather.js';
 import { advanceLivestock } from './simulation/livestock.js';
 import { synchronizeContracts } from './simulation/contracts.js';
-import { granaryInventory, seasonTally } from './simulation/accounting.js';
 import { createSunnyWorld, updateSky } from './world/sky.js';
 import { createAcreTerrain } from './world/terrain.js';
 import { createCropGeometryLibrary } from './world/crops.js';
@@ -65,11 +64,8 @@ export function bootHarvestHorizon() {
   const newDay = () => { beginDayWeather(state); synchronizeContracts(state, catalog); storage.save(state); };
   function nextDay() { if (state.started) { finishDay(state, catalog, grow); newDay(); refresh(); } }
   function diagnostics() {
-    return { version: '4.0', ok: assertState(state), day: state.day, season: state.season, acres: state.acres,
-      cells: state.cells.length, grain: granaryInventory(state, catalog), tally: seasonTally(state, catalog),
-      pointer: { locked: state.locked, pitch: state.player.pitch, orbitPitch: state.player.orbitPitch },
-      webgl: world.renderer.getContext().getParameter(world.renderer.getContext().VERSION),
-      render: { ...world.renderer.info.render } };
+    return { version: '4.1', ok: assertState(state), acres: state.acres, cells: state.cells.length,
+      locked: state.locked, render: { ...world.renderer.info.render } };
   }
   const bindings = bindHudActions(host, state, catalog, { audio, storage, refresh, nextDay, diagnostics,
     camera: farmerCamera, useTool: () => interactions.useTool(), interact: () => interactions.interact() });
@@ -78,7 +74,7 @@ export function bootHarvestHorizon() {
   const implementsController = createImplementController(state, catalog, effects, audio, floating);
   const director = createScreenshotDirector(state, effects, floating);
   function update(delta) {
-    state.totalTime += delta; state.noticeTime = Math.max(0, state.noticeTime - delta); state.lockNotice -= delta;
+    state.totalTime += delta; state.noticeTime = Math.max(0, state.noticeTime - delta);
     if (!state.screenshot) {
       controls.update(delta);
       if (advanceCalendar(state, catalog, delta, grow)) newDay();

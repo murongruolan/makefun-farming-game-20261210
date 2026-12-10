@@ -7,8 +7,8 @@ export function createSunnyWorld(canvas) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .98;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .08, 650);
-  scene.background = new THREE.Color(0x318bda); scene.fog = new THREE.Fog(0x8dbfe8, 160, 400);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .08, 1600);
+  scene.background = new THREE.Color(0x318bda); scene.fog = new THREE.Fog(0x8dbfe8, 420, 1100);
   const ambient = new THREE.HemisphereLight(0xe1f1ff, 0x9c864c, 2);
   const sun = new THREE.DirectionalLight(0xfff0cc, 3);
   sun.position.set(-65, 85, 35); sun.castShadow = true;
@@ -27,7 +27,7 @@ export function createSunnyWorld(canvas) {
       }`,
     side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
   });
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(550, 24, 12), shader);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(1400, 24, 12), shader);
   sky.renderOrder = -1000; sky.frustumCulled = false; scene.add(sky);
   const resize = () => {
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
@@ -49,6 +49,32 @@ export function updateSky(world, state) {
   world.sun.color.setHex(dusk ? 0xffcc88 : 0xfff0cc);
   world.sun.intensity = storm ? 1.35 : dusk ? 2.2 : 3;
   world.ambient.intensity = dusk ? 1.35 : 2;
+  const actor = state.driving ? state.vehicle : state.player;
+  world.sun.position.set(actor.x - 65, 85, actor.z + 35);
+  world.sun.target.position.set(actor.x, 0, actor.z); world.sun.target.updateMatrixWorld();
+}
+
+export function batchBoxes(root) {
+  const groups = new Map();
+  for (const child of [...root.children]) {
+    if (child.isInstancedMesh) continue;
+    if (child.geometry?.type !== 'BoxGeometry') { batchBoxes(child); continue; }
+    const m = child.material, key = [m.color.getHex(), m.opacity, m.emissive.getHex(), m.roughness, m.metalness].join('/');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(child);
+  }
+  const matrix = new THREE.Matrix4();
+  for (const boxes of groups.values()) {
+    if (boxes.length < 3) continue;
+    const batch = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), boxes[0].material, boxes.length);
+    batch.castShadow = batch.receiveShadow = true;
+    boxes.forEach((box, i) => {
+      const p = box.geometry.parameters;
+      box.updateMatrix(); matrix.makeScale(p.width, p.height, p.depth).premultiply(box.matrix);
+      batch.setMatrixAt(i, matrix); root.remove(box); box.geometry.dispose();
+    });
+    root.add(batch);
+  }
 }
 
 export function material(color, extra = {}) {

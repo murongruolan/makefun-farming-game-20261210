@@ -1,4 +1,5 @@
 import { marketPrice } from './market.js';
+import { FIELD } from '../core/catalog.js';
 import { cropYield } from './crops.js';
 
 export function granaryInventory(state, catalog) {
@@ -12,7 +13,7 @@ export function granaryInventory(state, catalog) {
 export function farmNetWorth(state, catalog) {
   const animals = state.animals.reduce((n, a) => n + catalog.animalPrices[a.type] * .75, 0);
   const standing = state.cells.filter(c => c.unlocked && c.crop).reduce((n, c) => n + cropYield(c, catalog.crops[c.crop]) * c.growth * marketPrice(state, catalog, c.crop), 0);
-  const nursery = state.cells.filter(c => c.unlocked && c.greenhouse).length / 48 * 135;
+  const nursery = state.cells.filter(c => c.unlocked && c.greenhouse).length / (FIELD.rows * FIELD.cols) * 135;
   return Math.floor(state.money + granaryInventory(state, catalog).value + state.acres * 180 + animals + standing + nursery + catalog.machines[state.vehicleTier].price * .75);
 }
 

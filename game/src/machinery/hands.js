@@ -24,7 +24,7 @@ export function createFirstPersonTools(camera, state) {
     root.add(model);
     tools.push(model);
   }
-  function update(time) {
+  function update() {
     root.visible = state.firstPerson && !state.driving;
     const swing = state.player.swing;
     const arc = Math.sin(swing * Math.PI);

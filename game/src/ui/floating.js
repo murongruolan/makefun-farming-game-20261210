@@ -4,7 +4,6 @@ export function createWorldFloatingLayer(host, camera, state) {
   const layer = document.createElement('div'); layer.className = 'world-labels'; host.append(layer);
   const notice = document.createElement('div'); notice.className = 'notice'; notice.setAttribute('role', 'status'); host.append(notice);
   const prompt = document.createElement('div'); prompt.className = 'context-prompt'; host.append(prompt);
-  const lock = document.createElement('div'); lock.className = 'lock-status'; host.append(lock);
   const reticle = document.createElement('div'); reticle.className = 'reticle'; reticle.innerHTML = '<i></i>'; host.append(reticle);
   const labels = [], point = new THREE.Vector3();
   function add(text, x, y, z, permanent = false, className = '') {
@@ -16,10 +15,10 @@ export function createWorldFloatingLayer(host, camera, state) {
   function update(delta, hint) {
     notice.textContent = state.notice;
     notice.hidden = state.noticeTime <= 0 || !state.started;
-    prompt.textContent = hint; prompt.hidden = !state.started || Boolean(state.panel) || Boolean(state.screenshot);
+    const mouse = state.locked ? '[LMB] TOOL / [WHEEL] CYCLE / [ESC] CURSOR' : '[CLICK FARM] LOCK MOUSE';
+    prompt.textContent = mouse + ' / ' + hint;
+    prompt.hidden = !state.started || Boolean(state.panel) || Boolean(state.screenshot);
     reticle.hidden = !state.started || Boolean(state.panel) || Boolean(state.screenshot) || !(state.locked || state.firstPerson);
-    lock.hidden = !state.started || Boolean(state.panel) || Boolean(state.screenshot) || (state.locked && state.lockNotice <= 0);
-    lock.textContent = state.locked ? '[LMB] USE TOOL / [WHEEL] CYCLE / [ESC] FREE CURSOR' : '[CLICK FARM] LOCK MOUSE & AIM';
     const occupied = [];
     for (let i = labels.length - 1; i >= 0; i--) {
       const item = labels[i];

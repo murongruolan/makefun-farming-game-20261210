@@ -1,12 +1,13 @@
 import * as THREE from '../../vendor/three.module.min.js';
-import { box, cylinder, beamBetween, label, material } from './sky.js';
+import { box, cylinder, beamBetween, label, material, batchBoxes } from './sky.js';
+import { SITES } from '../core/catalog.js';
 
 export function buildFarmsteadBuildings(scene) {
   const root = new THREE.Group();
   root.scale.set(1.9, 1.3, 1.9);
   scene.add(root);
   const barn = new THREE.Group();
-  barn.position.set(-14, 0, -17);
+  barn.position.set(SITES.barn.x / 1.9, 0, SITES.barn.z / 1.9);
   root.add(barn);
   box(barn, 12, 5.8, 9, 0xa34332, 0, 2.9, 0);
   for (let index = 0; index < 19; index += 1) {
@@ -35,7 +36,7 @@ export function buildFarmsteadBuildings(scene) {
   box(barn, 1.2, 1.2, 0.15, 0x9dd1d4, 4.1, 3.7, 4.65);
   box(barn, 0.08, 1.3, 0.18, 0xffedcd, 4.1, 3.7, 4.77);
   const silo = new THREE.Group();
-  silo.position.set(-3.5, 0, -18);
+  silo.position.set(SITES.silo.x / 1.9, 0, SITES.silo.z / 1.9);
   root.add(silo);
   cylinder(silo, 2.7, 9.8, 0xb3bcac, 0, 4.9, 0, 24);
   for (let ring = 0; ring < 12; ring += 1) {
@@ -53,19 +54,22 @@ export function buildFarmsteadBuildings(scene) {
   for (let rung = 0; rung < 14; rung += 1) {
     box(silo, 0.85, 0.06, 0.1, 0x485c54, 1.7, 0.7 + rung * 0.6, 2.3);
   }
-  const windmill = buildWindmill(root, -30, -18);
-  buildWell(root, 7, -6);
-  buildWinterNursery(root, 6, -23);
-  fence(root, -34, -11, -21, -11);
-  fence(root, -34, 0, -21, 0);
-  fence(root, -34, -11, -34, 0);
-  fence(root, -21, -11, -21, 0);
-  fence(root, -37, -26, 32, -26);
-  fence(root, -37, -26, -37, 23);
+  const windmill = buildWindmill(root, -44, -15);
+  buildWell(root, 5, 3);
+  buildWinterNursery(root, 7, -17);
+  const px = SITES.pen.x / 1.9, pz = SITES.pen.z / 1.9;
+  for (const side of [-1, 1]) {
+    fence(root, px - 7, pz + side * 6, px + 7, pz + side * 6);
+    fence(root, px + side * 7, pz - 6, px + side * 7, pz + 6);
+  }
+  fence(root, -57, -25, 57, -25);
+  fence(root, -57, 13, -57, 150);
+  fence(root, 57, 13, 57, 150);
   for (let index = 0; index < 7; index += 1) {
     const bale = cylinder(root, 0.85, 1.3, 0xdcb95d, -21 + index % 3 * 1.8, 0.85, -13 - Math.floor(index / 3) * 1.7);
     bale.rotation.z = Math.PI / 2;
   }
+  batchBoxes(root);
   return {
     root,
     windmill,

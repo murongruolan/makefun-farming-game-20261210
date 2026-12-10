@@ -1,4 +1,4 @@
-import { createGameState, assertState } from './state.js';
+import { createGameState, assertState, makeAnimal } from './state.js';
 
 export function createSaveStorage(storage) {
   const key = 'harvest-horizon-save';
@@ -10,18 +10,23 @@ export function createSaveStorage(storage) {
     load() {
       try {
         const data = JSON.parse(storage?.getItem(key) || 'null');
-        if (!data || ![1, 4].includes(data.version)) return null;
+        if (!data || ![1, 4, 4.1].includes(data.version)) return null;
         const base = createGameState(data.seed);
         const result = { ...base, ...data, player: { ...base.player, ...data.player },
           inventory: { ...base.inventory, ...data.inventory }, seeds: { ...base.seeds, ...data.seeds } };
-        if (data.version !== 4) {
-          result.cells = base.cells.map((cell, i) => ({ ...cell, ...data.cells[i], x: cell.x, z: cell.z }));
-          result.player.x *= 1.9; result.player.z *= 1.9;
-          result.vehicle.x *= 1.9; result.vehicle.z *= 1.9;
-          result.animals.forEach(a => { a.x *= 1.9; a.z *= 1.9; });
+        if (data.version !== 4.1) {
+          if (data.cells.length !== 432) return null;
+          result.cells = base.cells.map(cell => {
+            const old = data.cells[cell.acre * 48 + Math.floor(cell.row / 2) * 6 + Math.floor(cell.col / 2)];
+            const { id, acre, row, col, x, z, unlocked, ...soil } = old;
+            return { ...cell, ...soil, unlocked: cell.acre < result.acres };
+          });
+          Object.assign(result.player, { x: base.player.x, z: base.player.z });
+          Object.assign(result.vehicle, { x: base.vehicle.x, z: base.vehicle.z });
+          result.animals = result.animals.map(a => ({ ...a, x: makeAnimal(a.type, a.id).x, z: makeAnimal(a.type, a.id).z }));
         }
-        result.version = 4; result.locked = false; result.panel = null; result.screenshot = '';
-        result.aimObject = null; result.working = false; result.vehicle.velocity = 0;
+        Object.assign(result, { version: 4.1, locked: false, panel: null, screenshot: '', aimObject: null, working: false });
+        result.vehicle.velocity = 0;
         assertState(result);
         if (!result.cells.every(c => Number.isFinite(c.moisture) && c.moisture >= 0 && c.moisture <= 1)) return null;
         return result;
@@ -31,9 +36,7 @@ export function createSaveStorage(storage) {
 }
 
 export function snapshot(state) {
-  const data = structuredClone(state);
-  Object.assign(data, { locked: false, aimObject: null, screenshot: '', panel: null, working: false });
-  return data;
+  return { ...structuredClone(state), locked: false, aimObject: null, screenshot: '', panel: null, working: false };
 }
 
 export function downloadJson(name, data) {

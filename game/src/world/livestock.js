@@ -1,13 +1,15 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { box, cylinder } from './sky.js';
+import { SITES } from '../core/catalog.js';
 
 export function createLivestockModels(scene, state) {
   const root = new THREE.Group(), models = new Map(); scene.add(root);
-  box(root, 5, 2.8, 4, 0xb47344, -45, 1.4, -16);
-  box(root, 5.7, .3, 4.5, 0x704b36, -45, 3, -16);
-  box(root, 1.1, 1.6, .1, 0x4c3825, -45, .9, -13.95);
-  box(root, 7, .45, 1.2, 0x8a623d, -54, .4, -17);
-  cylinder(root, 1, .5, 0xddbc73, -56, .35, -15);
+  const x = SITES.pen.x, z = SITES.pen.z;
+  box(root, 5, 2.8, 4, 0xb47344, x + 6, 1.4, z - 7);
+  box(root, 5.7, .3, 4.5, 0x704b36, x + 6, 3, z - 7);
+  box(root, 1.1, 1.6, .1, 0x4c3825, x + 6, .9, z - 4.95);
+  box(root, 7, .45, 1.2, 0x8a623d, x - 3, .4, z - 8);
+  cylinder(root, 1, .5, 0xddbc73, x - 5, .35, z - 6);
   function sync() {
     for (const animal of state.animals) if (!models.has(animal.id)) {
       const model = buildAnimal(animal.type); root.add(model); models.set(animal.id, model);

@@ -16,7 +16,7 @@ export function buyUpgrade(state, catalog, kind, value) {
     if (!price || state.animals.length >= 24) return result(false, 'Barn capacity reached');
   } else if (kind === 'greenhouse') {
     value = Number(value);
-    if (!Number.isInteger(value) || value < 0 || value >= state.acres || state.cells[value * 48].greenhouse) return result(false, 'Choose an uncovered owned Acre');
+    if (!Number.isInteger(value) || value < 0 || value >= state.acres || state.cells.find(c => c.acre === value).greenhouse) return result(false, 'Choose an uncovered owned Acre');
     price = 180;
   } else return result(false, 'Unknown upgrade');
   if (!transact(state, -price)) return result(false, 'Not enough cash');

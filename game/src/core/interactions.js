@@ -1,5 +1,5 @@
 import * as THREE from '../../vendor/three.module.min.js';
-import { nearestCell, applyFarmTool } from '../simulation/crops.js';
+import { nearestCell, applyHandTool } from '../simulation/crops.js';
 import { feedLivestock, collectLivestock } from '../simulation/livestock.js';
 import { buySupply } from '../simulation/market.js';
 import { toggleDriving } from '../machinery/physics.js';
@@ -38,10 +38,10 @@ export function createWorldInteractions(state, catalog, camera, input, services)
     else if (state.tool === 5) {
       const animal = state.animals.find(a => a.id === state.aimObject?.id && state.aimObject.kind === 'animal');
       result = animal ? feedLivestock(state, animal) : { ok: false, text: 'Aim at an animal to feed' };
-    } else result = applyFarmTool(state, catalog, state.cells[state.aim]);
+    } else result = applyHandTool(state, catalog, state.cells[state.aim]);
     announce(state, result.text || result.reason);
     if (result.ok && result.x !== undefined) {
-      services.effects.emit(result.x, .8, result.z, state.tool, 28);
+      for (const plot of result.plots || [result]) services.effects.emit(plot.x, .8, plot.z, state.tool, 12);
       services.audio.play(state.tool); services.floating.add(result.text, result.x, 2.8, result.z);
     }
     services.refresh();
@@ -75,5 +75,5 @@ export function contextZone(state) {
 export function contextHint(state) {
   return { fuel: '[E] DIESEL REFILL / $3 GAL', silo: '[E] GRAIN SILO / [G] LEDGER',
     coop: '[E] COUNTRY CO-OP', pen: '[E] FEED / COLLECT BARN', machine: '[F] ENTER MACHINE',
-    field: state.driving ? '[WASD] DRIVE / [SPACE] IMPLEMENT / [V] VIEW' : '[WASD] WALK / [LMB] TOOL / [V] VIEW' }[contextZone(state)];
+    field: state.driving ? '[WASD] DRIVE / [SPACE] WORK / [V] VIEW' : '[WASD] WALK / [V] VIEW / 2x2 PLOTS' }[contextZone(state)];
 }

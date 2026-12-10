@@ -7,7 +7,7 @@ export function createImplementController(state, catalog, effects, audio, floati
     elapsed += delta;
     if (elapsed < .16) return;
     elapsed = 0;
-    const v = state.vehicle, spec = catalog.machines[state.vehicleTier];
+    const v = state.vehicle;
     const mode = state.mode, forward = mode === 3 ? 4.25 : -3;
     const x = v.x + Math.sin(v.yaw) * forward, z = v.z - Math.cos(v.yaw) * forward;
     let amount = 0, value = 0, plots = 0;
@@ -34,6 +34,6 @@ export function swathCells(state, catalog, x, z) {
     const dx = cell.x - x, dz = cell.z - z;
     const lateral = dx * Math.cos(yaw) + dz * Math.sin(yaw);
     const longitudinal = dx * Math.sin(yaw) - dz * Math.cos(yaw);
-    return cell.unlocked && Math.abs(lateral) < width / 2 && Math.abs(longitudinal) < 2.25;
+    return cell.unlocked && Math.abs(lateral) < width / 2 && Math.abs(longitudinal) <= catalog.cellSize / 2;
   });
 }

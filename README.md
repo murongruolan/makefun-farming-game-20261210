@@ -6,21 +6,30 @@
 
 An original offline, real-time 3D farm and machinery business simulation.
 
-## Version 4.0 / A wider, freely explorable homestead
+## Version 4.1 / Vast fields and a skyward horizon
 
 - Readable, single-job ES modules replace duplicated diagnostic and projection
   layers. All non-vendor files under `game/` must fit within 150,000 UTF-8 bytes.
   The unmodified official serializer must include every source whole, with no
   truncation marker. Both requirements are enforced by `main.ts`.
-- Fields, tractor lanes, building sites and valley distances are 1.9 times the
-  earlier world dimensions. Each owned Acre still contains 48 accounting tiles;
-  land expansion unlocks the next Acre, up to 9.0 Acres. Travel is genuinely longer.
+- Each Acre now measures 56 by 78 world units: over 5.5 times v4.0's field area.
+  A 12-column, 16-row grid holds 192 cells per Acre, with 576 cells initially
+  unlocked and 1,728 across all nine Acres. Ten-unit headlands, relocated buildings,
+  a longer creek and a 1,800-unit valley floor leave room to work and turn.
 - All four camera modes have full horizontal look and vertical pitch: first-person
-  hands or cab (-55 to +65 degrees); third-person farmer or machine (14 to 62 degree
-  orbital elevation). A/D steering and horizontal/vertical mouse signs are tested.
+  hands or cab (-72 to +84 degrees); third-person farmer or machine (-42 to +72
+  degree orbital input). Negative orbit angles blend into a low shoulder camera,
+  raising the gaze about 44 degrees above the horizon while staying above ground.
+- Hand tools work a smart 2x2 cluster. The gold frame outlines exactly those cells,
+  stays inside its Acre and respects seed, fertilizer and storage limits. Starter
+  machinery now works four rows; the mid-tier works six; the tracked combine eight.
+- Legacy saves migrate to the larger grid, preserving money, inventory, crops and
+  soil treatments. Crops use bounded instanced batches sized for nine full Acres;
+  repeated static boxes are batched without flattening animated wheels or tools.
 - Click the farm to lock the mouse and aim freely. The center reticle and golden
   world-space target show where tools land. ESC frees the cursor; all modal views
   release it automatically. Right-drag and arrow-key look work without Pointer Lock.
+  One compact status pill combines mouse and movement hints; no stacked helpers.
 - Larger warm-paper tool, seed and harvest counts replace the small footer. Save,
   export and diagnostics are in Help. A two-line walnut status ribbon keeps time,
   weather, assets, speed and shop shortcuts readable without crowding the farm.
@@ -63,8 +72,8 @@ Shift-Tab traversal. Storage denial and Pointer Lock denial both have fallbacks.
 ## The complete farm loop
 
 A fresh farm starts with **$100, 25 GAL diesel, 3.0 Acres, 1 Pig and 1 Hen**.
-Exactly one of the three Acres is mature wheat. The others show dark tilled loam,
-young green shoots and flowering corn. Harvest enters inventory; sell at the Co-op
+Exactly one third of unlocked cells is ripe wheat and pumpkins. The others show
+dark tilled loam, young shoots, flowering corn and berries. Harvest enters inventory; sell at the Co-op
 to earn cash. Screenshot showcase states never replace this new-game balance.
 
 Five crops have different growth times, costs, climates and yields: wheat,
@@ -79,11 +88,14 @@ their required stock so ordinary sales cannot accidentally sell it. Barn animals
 consume feed, grow happier with care and produce eggs, pork, milk or wool. Feed
 troughs automate feeding, and happy fed pairs can breed with a six-day cooldown.
 
-The original machinery fleet progresses from **RUSTBELT MK-I** (2 rows), through
-**HEARTLAND S-450** (4 rows), to **VANGUARD TR-9000** (8 rows, rubber tracks,
+The original machinery fleet progresses from **RUSTBELT MK-I** (4 rows), through
+**HEARTLAND S-450** (6 rows), to **VANGUARD TR-9000** (8 rows, rubber tracks,
 wide rotating reel, dual unloading pipes and working lights). Implement width
 uses actual expanded field spacing. Driving and work consume diesel. Both the
 panoramic cab and third-person chase are playable, including free mouse look.
+Per-cell crop prices, seed costs, growth and yields are unchanged. The granary
+now holds 3,600 units. Net worth still includes standing crops, stored produce,
+animals, land, machinery and nursery value, without counting harvests twice.
 
 All 3D meshes, crop instances, animals, lighting, clouds, creek, bridge and weather
 particles are procedural. WebAudio synthesizes tool transients, diesel engine,
@@ -129,11 +141,11 @@ All helper scripts and reports live outside this repository in the competition's
 `tools/` directory. No upload or competition submission is part of this delivery.
 
 ```powershell
-& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\selftest-v4_0.mjs
-& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\chrome-v4_0.mjs
-& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\chrome-v4_0.mjs --shots
-python ..\tools\contact-v4_0.py
-& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\verify-delivery-v4_0.mjs
+& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\selftest-v4_1.mjs
+& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\chrome-v4_1.mjs
+& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\chrome-v4_1.mjs --shots
+python ..\tools\contact-v4_1.py
+& 'F:\nvm\nvm\v24.22.0\node.exe' ..\tools\verify-delivery-v4_1.mjs
 ```
 
 Verification covers initial balance, stages, rotation, soil water, winter nursery,
@@ -142,4 +154,4 @@ signs and limits, actual Pointer Lock lifecycle, keys and buttons, storage,
 source budget, complete dossier text, screenshot dimensions/bytes and two builds'
 SHA-256 manifests. The official CLI `check` validates the committed repository and
 session bundle; its report is retained outside the repository. Temporary `out/`
-is moved to `tools/build-v4_0-output` after the check, leaving a clean worktree.
+is moved to `tools/build-v4_1-output` after the check, leaving a clean worktree.

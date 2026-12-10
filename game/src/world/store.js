@@ -1,9 +1,10 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { box, cylinder, label } from './sky.js';
+import { SITES } from '../core/catalog.js';
 
 export function createCountryCoop(scene) {
   const root = new THREE.Group();
-  root.position.set(36.1, 0, -30.4);
+  root.position.set(SITES.coop.x, 0, SITES.coop.z);
   root.scale.setScalar(1.3);
   scene.add(root);
   box(root, 11, 4.7, 7.6, 0xe9d6a4, 0, 2.35, 0);

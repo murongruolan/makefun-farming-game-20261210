@@ -37,7 +37,7 @@ export function createFarmerCamera(scene, camera, state) {
     cameraPose(state, position, target);
     const blend = !initialized || state.screenshot ? 1 : 1 - Math.exp(-18 * delta);
     camera.position.lerp(position, blend);
-    camera.position.y = Math.max(.8, camera.position.y);
+    camera.position.y = Math.max(.75, camera.position.y);
     camera.lookAt(target); camera.updateMatrixWorld(true); initialized = true;
   }
   return { farmer, spray, update, snap() { initialized = false; update(1 / 60); } };
@@ -47,23 +47,28 @@ export function cameraPose(state, position, target) {
   const p = state.player, v = state.vehicle;
   if (state.screenshot || !state.started) {
     if (state.screenshot === 'cab') {
-      position.set(v.x + 21, 15, v.z + 30); target.set(v.x, 2, v.z - 3);
+      position.set(v.x + 18, 13, v.z + 24); target.set(v.x, 2, v.z - 2);
     } else if (['market', 'ledger'].includes(state.screenshot)) {
-      position.set(50, 39, 65); target.set(-5, 1, -6);
-    } else { position.set(39, 28, 70); target.set(-7, 3, -7); }
+      position.set(-85, 58, 152); target.set(0, 1, 28);
+    } else { position.set(20, 30, 147); target.set(-12, 1, 47); }
     return;
   }
   const yaw = p.yaw + (state.driving ? v.yaw : 0), actor = state.driving ? v : p;
   if (state.firstPerson) {
     const eye = state.driving ? cabEyePosition(state) : { x: p.x, y: 2.15, z: p.z };
-    const pitch = clamp(p.pitch, -55 * Math.PI / 180, 65 * Math.PI / 180);
+    const pitch = clamp(p.pitch, -72 * Math.PI / 180, 84 * Math.PI / 180);
     position.set(eye.x, eye.y, eye.z);
     target.set(eye.x + Math.sin(yaw) * Math.cos(pitch) * 10, eye.y + Math.sin(pitch) * 10, eye.z - Math.cos(yaw) * Math.cos(pitch) * 10);
   } else {
-    const angle = clamp(p.orbitPitch, 14 * Math.PI / 180, 62 * Math.PI / 180);
-    const radius = state.driving ? (state.vehicleTier === 2 ? 27 : 19) : 16;
-    target.set(actor.x, state.driving ? 2 : 1.3, actor.z);
-    position.set(actor.x - Math.sin(yaw) * Math.cos(angle) * radius, Math.max(.8, target.y + Math.sin(angle) * radius), actor.z + Math.cos(yaw) * Math.cos(angle) * radius);
+    const angle = clamp(p.orbitPitch, -42 * Math.PI / 180, 72 * Math.PI / 180);
+    const radius = state.driving ? (state.vehicleTier === 2 ? 32 : 24) : 16;
+    const baseY = state.driving ? 3 : 1.8, up = Math.max(0, -angle) / (42 * Math.PI / 180);
+    const distance = radius * (1 - up * .72) * Math.cos(Math.max(0, angle));
+    position.set(actor.x - Math.sin(yaw) * distance, Math.max(.75, baseY + Math.sin(angle) * radius * .25), actor.z + Math.cos(yaw) * distance);
+    if (angle >= 0) position.y = baseY + Math.sin(angle) * radius;
+    // Look ahead and up from the shoulder.
+    const ahead = radius * up * .65;
+    target.set(actor.x + Math.sin(yaw) * ahead, baseY + Math.tan(Math.max(0, -angle)) * (ahead + distance), actor.z - Math.cos(yaw) * ahead);
   }
 }
 

@@ -1,5 +1,6 @@
 import * as THREE from '../../vendor/three.module.min.js';
-import { box, cylinder, beamBetween, label, material } from '../world/sky.js';
+import { box, cylinder, beamBetween, label, material, batchBoxes } from '../world/sky.js';
+import { FIELD } from '../core/catalog.js';
 
 export function createMachineFleet(scene, state, catalog) {
   const root = new THREE.Group();
@@ -112,7 +113,7 @@ export function buildMachine(spec, tier = 0) {
   const header = new THREE.Group();
   header.position.set(0, 0.85, -4.25);
   group.add(header);
-  const width = spec.width * 3.8;
+  const width = spec.width * FIELD.pitch;
   box(header, width + 0.8, 0.32, 1.5, green, 0, -0.2, 0.15);
   box(header, width + 0.9, 0.12, 0.3, steel, 0, -0.3, -0.8);
   const reel = new THREE.Group();
@@ -125,7 +126,7 @@ export function buildMachine(spec, tier = 0) {
     const z = Math.cos(angle) * 0.68;
     box(reel, width, 0.09, 0.09, 0xd7b45e, 0, y, z);
     for (let tine = 0; tine < spec.width * 5; tine += 1) {
-      box(reel, 0.045, 0.31, 0.045, steel, -width / 2 + tine * .76, y - 0.12, z);
+      box(reel, 0.045, 0.31, 0.045, steel, -width / 2 + tine * FIELD.pitch / 5, y - 0.12, z);
     }
     for (const side of [-1, 1]) {
       beamBetween(reel, [side * width / 2, 0, 0], [side * width / 2, y, z], 0.06, 0xa99459);
@@ -143,8 +144,8 @@ export function buildMachine(spec, tier = 0) {
   group.add(boom);
   box(boom, width, 0.12, 0.15, 0x89aaa4, 0, 2, 2.8);
   for (let row = 0; row < spec.width; row += 1) {
-    cylinder(boom, 0.065, 0.4, 0x6b8792, (row - (spec.width - 1) / 2) * 3.8, 1.85, 2.8);
-    box(seed, 0.12, 0.8, 0.1, steel, (row - (spec.width - 1) / 2) * 3.8, 0.45, 0.3);
+    cylinder(boom, 0.065, 0.4, 0x6b8792, (row - (spec.width - 1) / 2) * FIELD.pitch, 1.85, 2.8);
+    box(seed, 0.12, 0.8, 0.1, steel, (row - (spec.width - 1) / 2) * FIELD.pitch, 0.45, 0.3);
   }
   label(group, spec.short, 0, heavy ? 3 : 2.7, 3.05, 2.5);
   const lights = [];
@@ -153,6 +154,7 @@ export function buildMachine(spec, tier = 0) {
     const light = new THREE.PointLight(0xffcc78, 0, 22, 2);
     light.position.set(side * cabWidth / 2, 3, -3); group.add(light); lights.push(light);
   }
+  batchBoxes(group);
   group.userData = { wheels, reel, seed, spreader, boom, header, cabY, lights };
   return group;
 }

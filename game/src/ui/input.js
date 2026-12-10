@@ -12,7 +12,6 @@ export function createUnifiedInput(canvas, state, dispatch) {
   }
   function lockChange() {
     state.locked = document.pointerLockElement === canvas;
-    state.lockNotice = 4;
     if (!state.locked) { pointer.right = false; keys.clear(); }
   }
   function keydown(event) {
@@ -41,7 +40,7 @@ export function createUnifiedInput(canvas, state, dispatch) {
   bind(window, 'keyup', event => keys.delete(event.code));
   bind(window, 'blur', () => { keys.clear(); pointer.right = false; state.working = false; });
   bind(document, 'pointerlockchange', lockChange);
-  bind(document, 'pointerlockerror', () => { state.locked = false; state.lockNotice = 4; });
+  bind(document, 'pointerlockerror', () => { state.locked = false; });
   bind(document, 'mousemove', event => {
     const rect = canvas.getBoundingClientRect();
     if (event.target === canvas || state.locked) {
@@ -83,10 +82,9 @@ export function createUnifiedInput(canvas, state, dispatch) {
 
 export function applyMouseLook(state, dx, dy) {
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
-  // Heading is (sin(yaw), -cos(yaw)); positive yaw turns right.
   state.player.yaw += dx * .003;
-  if (state.firstPerson) state.player.pitch = clamp(state.player.pitch - dy * .003, -55 * Math.PI / 180, 65 * Math.PI / 180);
-  else state.player.orbitPitch = clamp(state.player.orbitPitch + dy * .003, 14 * Math.PI / 180, 62 * Math.PI / 180);
+  if (state.firstPerson) state.player.pitch = clamp(state.player.pitch - dy * .003, -72 * Math.PI / 180, 84 * Math.PI / 180);
+  else state.player.orbitPitch = clamp(state.player.orbitPitch + dy * .003, -42 * Math.PI / 180, 72 * Math.PI / 180);
 }
 
 export function trapModalFocus(event) {
